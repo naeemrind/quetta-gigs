@@ -42,7 +42,8 @@ import {
   FileText,
   Send,
   CheckCircle,
-  Image as ImageIcon,
+  MessageCircle,
+  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -84,6 +85,16 @@ export default function JobDetail() {
     },
   });
 
+  const hireMutation = trpc.jobs.hireProvider.useMutation({
+    onSuccess: () => {
+      toast.success("Provider hired successfully!");
+      refetch();
+    },
+    onError: error => {
+      toast.error(error.message || "Failed to hire provider");
+    },
+  });
+
   const handleApply = async () => {
     if (!jobId) return;
     if (!message.trim()) {
@@ -94,6 +105,14 @@ export default function JobDetail() {
       jobId,
       proposedPrice: proposedPrice ? parseFloat(proposedPrice) : undefined,
       message: message.trim(),
+    });
+  };
+
+  const handleHire = (applicationId: string) => {
+    if (!jobId) return;
+    hireMutation.mutate({
+      jobId,
+      applicationId,
     });
   };
 
@@ -112,7 +131,7 @@ export default function JobDetail() {
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center min-h-screen bg-gray-50">
+      <div className="flex justify-center items-center min-h-screen bg-background">
         <Loader2 className="animate-spin w-10 h-10 text-primary" />
       </div>
     );
@@ -120,10 +139,12 @@ export default function JobDetail() {
 
   if (!jobData || !jobData.job) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
-        <Briefcase className="w-16 h-16 text-gray-300 mb-4" />
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">Job Not Found</h2>
-        <p className="text-gray-500 mb-6">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background">
+        <Briefcase className="w-16 h-16 text-muted-foreground/50 mb-4" />
+        <h2 className="text-2xl font-bold text-foreground mb-2">
+          Job Not Found
+        </h2>
+        <p className="text-muted-foreground mb-6">
           The job you are looking for does not exist or was removed.
         </p>
         <Link href="/jobs">
@@ -156,7 +177,7 @@ export default function JobDetail() {
     : "U";
 
   return (
-    <div className="min-h-screen bg-slate-50/50 flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* ── Top Navigation Bar ─────────────────────────────── */}
       <header className="bg-card border-b border-border sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
@@ -227,7 +248,9 @@ export default function JobDetail() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
                   <div className="px-3 py-2">
-                    <p className="text-sm font-medium truncate">{user?.name}</p>
+                    <p className="text-sm font-medium truncate text-foreground">
+                      {user?.name}
+                    </p>
                     <p className="text-xs text-muted-foreground truncate">
                       {user?.email}
                     </p>
@@ -236,9 +259,11 @@ export default function JobDetail() {
                   <DropdownMenuItem asChild>
                     <Link
                       href={
-                        (user as any)?.userRole === "provider"
-                          ? "/provider-dashboard"
-                          : "/customer-dashboard"
+                        user?.role === "admin"
+                          ? "/admin"
+                          : (user as any)?.userRole === "provider"
+                            ? "/provider-dashboard"
+                            : "/customer-dashboard"
                       }
                     >
                       <a className="flex items-center gap-2 w-full cursor-pointer">
@@ -313,7 +338,7 @@ export default function JobDetail() {
               </Card>
             )}
 
-            <Card className="p-6 sm:p-8 border-border shadow-sm">
+            <Card className="p-6 sm:p-8 border-border bg-card shadow-sm">
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-3 leading-tight">
@@ -321,8 +346,8 @@ export default function JobDetail() {
                   </h1>
                   <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
                     <Badge
-                      variant="secondary"
-                      className="bg-blue-50 text-blue-700 hover:bg-blue-50 border-blue-200"
+                      variant="outline"
+                      className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
                     >
                       {job.category}
                     </Badge>
@@ -340,14 +365,24 @@ export default function JobDetail() {
                 </div>
                 <Badge
                   variant="outline"
-                  className={`text-sm px-3 py-1 ${JOB_STATUSES[job.status as keyof typeof JOB_STATUSES]?.color}`}
+                  className={`text-sm px-3 py-1 ${
+                    job.status === "completed"
+                      ? "bg-secondary text-secondary-foreground border-border"
+                      : job.status === "in-progress"
+                        ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
+                        : job.status === "cancelled"
+                          ? "bg-destructive/10 text-destructive border-destructive/20"
+                          : "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20"
+                  }`}
                 >
                   {JOB_STATUSES[job.status as keyof typeof JOB_STATUSES]?.label}
                 </Badge>
               </div>
 
               <div className="py-6 border-y border-border mb-6">
-                <h3 className="text-lg font-semibold mb-3">Job Description</h3>
+                <h3 className="text-lg font-semibold mb-3 text-foreground">
+                  Job Description
+                </h3>
                 <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
                   {job.description}
                 </p>
@@ -356,7 +391,7 @@ export default function JobDetail() {
               {/* Owner View: List of Applicants */}
               {isJobOwner && (
                 <div>
-                  <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                  <h3 className="text-lg font-semibold mb-4 flex items-center gap-2 text-foreground">
                     <FileText className="w-5 h-5 text-primary" />
                     Proposals Received ({applications.length})
                   </h3>
@@ -366,7 +401,7 @@ export default function JobDetail() {
                       {applications.map(app => (
                         <Card
                           key={String(app._id)}
-                          className="p-5 border-border shadow-sm hover:shadow-md transition-shadow"
+                          className="p-5 border-border bg-card shadow-sm hover:shadow-md transition-shadow"
                         >
                           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-3">
                             <div className="flex items-center gap-3">
@@ -374,23 +409,31 @@ export default function JobDetail() {
                                 <User className="w-5 h-5 text-primary" />
                               </div>
                               <div>
-                                <p className="font-semibold text-foreground">
-                                  Provider ID:{" "}
-                                  {String(app.providerId)
-                                    .slice(-6)
-                                    .toUpperCase()}
-                                </p>
+                                <Link href={`/profile/${app.providerId}`}>
+                                  <p className="font-semibold text-foreground hover:text-primary transition-colors cursor-pointer inline-block">
+                                    Provider Profile ↗
+                                  </p>
+                                </Link>
                                 <p className="text-xs text-muted-foreground">
                                   Applied {formatDate(app.createdAt)}
                                 </p>
                               </div>
                             </div>
                             <div className="flex flex-col items-end gap-2">
-                              <Badge variant="secondary" className="capitalize">
-                                {app.status}
+                              <Badge
+                                variant="outline"
+                                className={
+                                  app.status === "accepted"
+                                    ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20"
+                                    : app.status === "rejected"
+                                      ? "bg-destructive/10 text-destructive border-destructive/20"
+                                      : "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20"
+                                }
+                              >
+                                {app.status.toUpperCase()}
                               </Badge>
                               {app.proposedPrice && (
-                                <span className="font-bold text-orange-600">
+                                <span className="font-bold text-primary">
                                   PKR {(app.proposedPrice / 100).toFixed(0)}
                                 </span>
                               )}
@@ -402,6 +445,37 @@ export default function JobDetail() {
                               "{app.message}"
                             </div>
                           )}
+
+                          {/* Quick Actions for the Customer */}
+                          <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-border/50">
+                            <Link href={`/chat/${app.providerId}`}>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                className="gap-2"
+                              >
+                                <MessageCircle className="w-4 h-4" />
+                                Message Provider
+                              </Button>
+                            </Link>
+
+                            {job.status === "open" &&
+                              app.status === "pending" && (
+                                <Button
+                                  size="sm"
+                                  onClick={() => handleHire(String(app._id))}
+                                  disabled={hireMutation.isPending}
+                                  className="gap-2 bg-green-600 hover:bg-green-700 text-white"
+                                >
+                                  {hireMutation.isPending ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                  ) : (
+                                    <Check className="w-4 h-4" />
+                                  )}
+                                  Hire Provider
+                                </Button>
+                              )}
+                          </div>
                         </Card>
                       ))}
                     </div>
@@ -418,7 +492,7 @@ export default function JobDetail() {
 
           {/* ── Right Column: Action Card ── */}
           <div className="lg:col-span-1">
-            <Card className="p-6 border-border shadow-sm sticky top-24">
+            <Card className="p-6 border-border bg-card shadow-sm sticky top-24">
               <div className="mb-6 pb-6 border-b border-border">
                 <p className="text-sm text-muted-foreground font-medium mb-1">
                   Customer's Budget
@@ -455,14 +529,23 @@ export default function JobDetail() {
                     Interested in this job?
                   </h3>
                   {hasApplied ? (
-                    <div className="bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900 rounded-lg p-4 text-center">
-                      <CheckCircle className="w-8 h-8 text-green-600 mx-auto mb-2" />
-                      <p className="text-sm font-medium text-green-800 dark:text-green-400">
+                    <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-4 text-center">
+                      <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400 mx-auto mb-2" />
+                      <p className="text-sm font-medium text-green-700 dark:text-green-400">
                         Proposal Submitted
                       </p>
-                      <p className="text-xs text-green-600 dark:text-green-500 mt-1">
+                      <p className="text-xs text-green-600 dark:text-green-500 mt-1 mb-4">
                         The customer will review your application soon.
                       </p>
+                      <Link href={`/chat/${job.customerId}`}>
+                        <Button
+                          variant="outline"
+                          className="w-full gap-2 border-green-600/30 text-green-700 hover:bg-green-600/10"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          Message Customer
+                        </Button>
+                      </Link>
                     </div>
                   ) : job.status === "open" ? (
                     <Button
@@ -483,7 +566,7 @@ export default function JobDetail() {
               ) : (
                 /* Non-Authenticated View */
                 <div className="text-center space-y-4">
-                  <Briefcase className="w-12 h-12 text-muted-foreground mx-auto" />
+                  <Briefcase className="w-12 h-12 text-muted-foreground/50 mx-auto" />
                   <div>
                     <h3 className="font-semibold text-foreground mb-1">
                       Want to apply?
@@ -532,7 +615,7 @@ export default function JobDetail() {
 
           <div className="space-y-5 py-4">
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium mb-2 text-foreground">
                 Proposed Price (PKR){" "}
                 <span className="text-muted-foreground font-normal ml-1">
                   - Optional
@@ -559,7 +642,7 @@ export default function JobDetail() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium mb-2 text-foreground">
                 Cover Letter *
               </label>
               <Textarea

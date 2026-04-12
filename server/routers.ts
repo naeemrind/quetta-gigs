@@ -130,8 +130,29 @@ const jobsRouter = router({
     .query(async ({ input }) => {
       const job = await getJobById(input.id);
       if (!job) throw new TRPCError({ code: "NOT_FOUND" });
+
       const applications = await getJobApplications(input.id);
-      return { job, applications };
+
+      // Fetch provider details for the applications
+      const providerIds = applications.map(a => a.providerId);
+      const providers = await User.find({ _id: { $in: providerIds } })
+        .select("name profileImage")
+        .lean()
+        .exec();
+
+      const enrichedApplications = applications.map(app => {
+        const provider = providers.find(
+          p => String(p._id) === String(app.providerId)
+        );
+        return {
+          ...app,
+          provider: provider
+            ? { name: provider.name, profileImage: provider.profileImage }
+            : null,
+        };
+      });
+
+      return { job, applications: enrichedApplications };
     }),
 
   list: publicProcedure
@@ -514,7 +535,21 @@ const messagesRouter = router({
         });
       }
 
-      return getConversation(String(ctx.user._id), input.userId);
+      const messages = await getConversation(
+        String(ctx.user._id),
+        input.userId
+      );
+      const otherUser = await User.findById(input.userId)
+        .select("name profileImage")
+        .lean()
+        .exec();
+
+      return {
+        messages,
+        otherUser: otherUser
+          ? { name: otherUser.name, profileImage: otherUser.profileImage }
+          : null,
+      };
     }),
 });
 

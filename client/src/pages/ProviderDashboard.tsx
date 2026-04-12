@@ -51,10 +51,13 @@ import {
   Clock,
   FileText,
   Settings,
+  Star,
+  MessageCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import ProviderOnboarding from "@/components/ProviderOnboarding";
 import ImageUpload from "@/components/ui/ImageUpload";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function ProviderDashboard() {
   const { user, logout } = useAuth();
@@ -169,7 +172,6 @@ export default function ProviderDashboard() {
 
     setIsSubmitting(true);
     try {
-      // 1. Create the base service
       const newService = await createServiceMutation.mutateAsync({
         title: serviceData.title,
         description: serviceData.description,
@@ -179,7 +181,6 @@ export default function ProviderDashboard() {
         deliveryTime: serviceData.deliveryTime,
       });
 
-      // 2. Attach all uploaded images sequentially
       for (const img of serviceData.images) {
         await addServiceImageMutation.mutateAsync({
           serviceId: String(newService._id),
@@ -232,7 +233,7 @@ export default function ProviderDashboard() {
   const formatDate = (dateString: string | Date) => {
     return new Date(dateString).toLocaleDateString("en-PK", {
       day: "2-digit",
-      month: "2-digit",
+      month: "short",
       year: "numeric",
     });
   };
@@ -255,9 +256,9 @@ export default function ProviderDashboard() {
     : "U";
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* ── Top Navigation Bar ─────────────────────────────── */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
+      <header className="bg-card border-b border-border sticky top-0 z-50">
         <div className="container mx-auto max-w-6xl px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-6">
             <Link href="/">
@@ -268,19 +269,19 @@ export default function ProviderDashboard() {
             </Link>
             <nav className="hidden md:flex items-center gap-1">
               <Link href="/">
-                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
+                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md transition-colors">
                   <Home size={15} />
                   Home
                 </a>
               </Link>
               <Link href="/jobs">
-                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
+                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md transition-colors">
                   <Briefcase size={15} />
                   Browse Jobs
                 </a>
               </Link>
               <Link href="/services">
-                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
+                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md transition-colors">
                   <Search size={15} />
                   Find Services
                 </a>
@@ -289,6 +290,8 @@ export default function ProviderDashboard() {
           </div>
 
           <div className="flex items-center gap-3">
+            <ThemeToggle />
+
             <Button
               size="sm"
               onClick={() => setShowServiceWizard(true)}
@@ -300,7 +303,7 @@ export default function ProviderDashboard() {
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2 rounded-full pl-1 pr-2 py-1 hover:bg-gray-100 transition-colors">
+                <button className="flex items-center gap-2 rounded-full pl-1 pr-2 py-1 hover:bg-accent transition-colors">
                   <Avatar className="w-8 h-8">
                     {user?.profileImage && (
                       <AvatarImage
@@ -308,20 +311,22 @@ export default function ProviderDashboard() {
                         alt={user.name || "User"}
                       />
                     )}
-                    <AvatarFallback className="text-xs bg-primary text-white">
+                    <AvatarFallback className="text-xs bg-primary text-primary-foreground">
                       {userInitials}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="hidden sm:block text-sm font-medium max-w-[120px] truncate">
+                  <span className="hidden sm:block text-sm font-medium max-w-[120px] truncate text-foreground">
                     {user?.name || "Account"}
                   </span>
-                  <ChevronDown size={14} className="text-gray-500" />
+                  <ChevronDown size={14} className="text-muted-foreground" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <div className="px-3 py-2">
-                  <p className="text-sm font-medium truncate">{user?.name}</p>
-                  <p className="text-xs text-gray-500 truncate">
+                  <p className="text-sm font-medium truncate text-foreground">
+                    {user?.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
                     {user?.email}
                   </p>
                 </div>
@@ -351,16 +356,33 @@ export default function ProviderDashboard() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link
+                    href={
+                      user?.role === "admin"
+                        ? "/admin"
+                        : (user as any)?.userRole === "provider"
+                          ? "/provider-dashboard"
+                          : "/customer-dashboard"
+                    }
+                  >
+                    <a className="flex items-center gap-2 w-full cursor-pointer">
+                      <Briefcase size={14} />
+                      My Dashboard
+                    </a>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={handleLogout}
-                  className="cursor-pointer"
+                  className="cursor-pointer text-destructive focus:text-destructive"
                 >
                   <LogOut size={14} className="mr-2" />
                   Sign Out
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setShowDeleteDialog(true)}
-                  className="text-red-600 focus:text-red-600 cursor-pointer"
+                  className="text-destructive focus:text-destructive cursor-pointer"
                 >
                   <Trash2 size={14} className="mr-2" />
                   Delete Account
@@ -370,28 +392,28 @@ export default function ProviderDashboard() {
           </div>
         </div>
 
-        <div className="md:hidden border-t border-gray-100 px-4 py-2 flex gap-1 overflow-x-auto">
+        <div className="md:hidden border-t border-border px-4 py-2 flex gap-1 overflow-x-auto bg-card">
           <Link href="/">
-            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md whitespace-nowrap transition-colors">
+            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md whitespace-nowrap transition-colors">
               <Home size={14} />
               Home
             </a>
           </Link>
           <Link href="/jobs">
-            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md whitespace-nowrap transition-colors">
+            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md whitespace-nowrap transition-colors">
               <Briefcase size={14} />
               Jobs
             </a>
           </Link>
           <Link href="/services">
-            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md whitespace-nowrap transition-colors">
+            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md whitespace-nowrap transition-colors">
               <Search size={14} />
               Services
             </a>
           </Link>
           <button
             onClick={() => setShowServiceWizard(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-primary font-medium hover:bg-primary/5 rounded-md whitespace-nowrap transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-primary font-medium hover:bg-primary/10 rounded-md whitespace-nowrap transition-colors"
           >
             <Plus size={14} />
             Add Service
@@ -402,30 +424,45 @@ export default function ProviderDashboard() {
       {/* ── Page Content ────────────────────────────────────── */}
       <div className="container mx-auto max-w-6xl py-8 px-4">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2">Provider Dashboard</h1>
-          <p className="text-gray-600">
+          <h1 className="text-4xl font-bold mb-2 text-foreground">
+            Provider Dashboard
+          </h1>
+          <p className="text-muted-foreground">
             Manage your services, jobs, and earnings
           </p>
         </div>
 
         <div className="grid md:grid-cols-4 gap-4 mb-8">
-          <Card className="p-4">
-            <p className="text-xs text-gray-600 mb-1">Services</p>
-            <p className="text-2xl font-bold">
+          <Card className="p-4 border-border shadow-sm">
+            <p className="text-sm text-muted-foreground mb-1 font-medium">
+              Services
+            </p>
+            <p className="text-3xl font-bold text-foreground">
               {providerServices?.length || 0}
             </p>
           </Card>
-          <Card className="p-4">
-            <p className="text-xs text-gray-600 mb-1">Rating</p>
-            <p className="text-2xl font-bold">{avgRating} ⭐</p>
+          <Card className="p-4 border-border shadow-sm">
+            <p className="text-sm text-muted-foreground mb-1 font-medium">
+              Rating
+            </p>
+            <p className="text-3xl font-bold text-foreground flex items-center gap-2">
+              {avgRating}{" "}
+              <Star className="w-6 h-6 fill-yellow-400 text-yellow-400" />
+            </p>
           </Card>
-          <Card className="p-4">
-            <p className="text-xs text-gray-600 mb-1">Hired Jobs</p>
-            <p className="text-2xl font-bold">{myHiredJobs.length}</p>
+          <Card className="p-4 border-border shadow-sm">
+            <p className="text-sm text-muted-foreground mb-1 font-medium">
+              Hired Jobs
+            </p>
+            <p className="text-3xl font-bold text-foreground">
+              {myHiredJobs.length}
+            </p>
           </Card>
-          <Card className="p-4">
-            <p className="text-xs text-gray-600 mb-1">Earnings</p>
-            <p className="text-2xl font-bold text-orange-600">
+          <Card className="p-4 border-border shadow-sm">
+            <p className="text-sm text-muted-foreground mb-1 font-medium">
+              Earnings
+            </p>
+            <p className="text-3xl font-bold text-primary">
               PKR {((profile?.totalEarnings || 0) / 100).toFixed(0)}
             </p>
           </Card>
@@ -442,47 +479,79 @@ export default function ProviderDashboard() {
           </TabsList>
 
           <TabsContent value="proposals" className="space-y-6">
-            <h2 className="text-2xl font-bold">My Proposals</h2>
+            <h2 className="text-2xl font-bold text-foreground">My Proposals</h2>
 
             {myProposals && myProposals.length > 0 ? (
               <div className="space-y-4">
                 {myProposals.map(app => (
-                  <Card key={String(app._id)} className="p-6">
+                  <Card
+                    key={String(app._id)}
+                    className="p-6 border-border shadow-sm"
+                  >
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex-1">
-                        <div className="flex justify-between items-start mb-2">
-                          <h3 className="font-bold text-lg">
+                        <div className="flex flex-wrap justify-between items-start gap-4 mb-2">
+                          <h3 className="font-bold text-lg text-foreground">
                             {app.job?.title || "Job Unavailable"}
                           </h3>
                           <Badge
                             variant="outline"
                             className={
                               app.status === "accepted"
-                                ? "bg-green-50 text-green-700 border-green-200"
+                                ? "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20"
                                 : app.status === "rejected"
-                                  ? "bg-red-50 text-red-700 border-red-200"
-                                  : "bg-orange-50 text-orange-700 border-orange-200"
+                                  ? "bg-destructive/10 text-destructive border-destructive/20"
+                                  : "bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20"
                             }
                           >
                             {app.status.toUpperCase()}
                           </Badge>
                         </div>
 
-                        <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+                        <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
                           {app.job?.description || "This job was deleted."}
                         </p>
 
-                        <div className="flex gap-4 items-center flex-wrap text-sm border-t border-gray-100 pt-3">
-                          <span className="font-semibold text-slate-700">
+                        <div className="flex gap-4 items-center flex-wrap text-sm border-t border-border pt-3 mb-4">
+                          <span className="font-semibold text-primary">
                             Your Bid: PKR{" "}
                             {app.proposedPrice
                               ? (app.proposedPrice / 100).toFixed(0)
                               : "N/A"}
                           </span>
-                          <span className="text-gray-500 flex items-center gap-1">
+                          <span className="text-muted-foreground flex items-center gap-1">
                             <Clock className="w-3.5 h-3.5" />
                             Applied {formatDate(app.createdAt)}
                           </span>
+                        </div>
+
+                        {/* Actions for Proposals */}
+                        <div className="flex gap-2 pt-2">
+                          {app.job && (
+                            <>
+                              <Link
+                                href={`/chat/${String(app.job.customerId)}`}
+                              >
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  className="gap-2"
+                                >
+                                  <MessageCircle className="w-4 h-4 text-primary" />
+                                  Message Customer
+                                </Button>
+                              </Link>
+                              <Link href={`/jobs/${String(app.jobId)}`}>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="gap-2"
+                                >
+                                  View Job Details
+                                </Button>
+                              </Link>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -490,10 +559,12 @@ export default function ProviderDashboard() {
                 ))}
               </div>
             ) : (
-              <Card className="p-12 text-center border-dashed">
-                <FileText className="w-12 h-12 mx-auto text-gray-300 mb-4" />
-                <h3 className="text-lg font-medium mb-1">No proposals yet</h3>
-                <p className="text-gray-500">
+              <Card className="p-12 text-center border-dashed border-border bg-muted/30">
+                <FileText className="w-12 h-12 mx-auto text-muted-foreground mb-4 opacity-50" />
+                <h3 className="text-lg font-medium mb-1 text-foreground">
+                  No proposals yet
+                </h3>
+                <p className="text-muted-foreground">
                   Head over to the "Browse Jobs" tab to find work and submit
                   proposals.
                 </p>
@@ -502,44 +573,46 @@ export default function ProviderDashboard() {
           </TabsContent>
 
           <TabsContent value="hired" className="space-y-6">
-            <h2 className="text-2xl font-bold">My Hired Jobs</h2>
+            <h2 className="text-2xl font-bold text-foreground">
+              My Hired Jobs
+            </h2>
 
             {myHiredJobs.length > 0 ? (
               <div className="space-y-4">
                 {myHiredJobs.map(job => (
                   <Card
                     key={String(job._id)}
-                    className="p-6 border-l-4 border-l-blue-500"
+                    className="p-6 border-l-4 border-l-primary border-y-border border-r-border shadow-sm"
                   >
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex-1">
-                        <div className="flex justify-between items-start">
-                          <h3 className="font-bold text-xl mb-1">
+                        <div className="flex justify-between items-start gap-4">
+                          <h3 className="font-bold text-xl mb-1 text-foreground">
                             {job.title}
                           </h3>
                           <Badge
                             variant="outline"
                             className={
                               job.status === "completed"
-                                ? "bg-gray-100 text-gray-800 border-gray-200"
-                                : "bg-blue-50 text-blue-700 border-blue-200"
+                                ? "bg-secondary text-secondary-foreground border-border"
+                                : "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
                             }
                           >
                             {job.status.toUpperCase()}
                           </Badge>
                         </div>
-                        <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+                        <p className="text-muted-foreground text-sm mb-3 line-clamp-2">
                           {job.description}
                         </p>
                         <div className="flex gap-3 items-center flex-wrap text-sm">
                           <Badge variant="secondary">{job.category}</Badge>
-                          <span className="font-semibold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-md">
+                          <span className="font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-md">
                             {job.budget === 0
                               ? "Negotiable"
                               : `PKR ${(job.budget / 100).toFixed(0)}`}
                           </span>
                           {job.location && (
-                            <span className="text-gray-500 flex items-center gap-1">
+                            <span className="text-muted-foreground flex items-center gap-1">
                               <MapPin className="w-3 h-3" /> {job.location}
                             </span>
                           )}
@@ -547,14 +620,10 @@ export default function ProviderDashboard() {
                       </div>
                     </div>
 
-                    <div className="flex gap-2 pt-4 mt-4 border-t border-gray-100 flex-wrap">
+                    <div className="flex gap-2 pt-4 mt-4 border-t border-border flex-wrap">
                       <Link href={`/chat/${String(job.customerId)}`}>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="gap-2 bg-slate-50 hover:bg-slate-100"
-                        >
-                          <MessageSquare className="w-4 h-4" />
+                        <Button size="sm" variant="secondary" className="gap-2">
+                          <MessageCircle className="w-4 h-4 text-primary" />
                           Chat with Customer
                         </Button>
                       </Link>
@@ -563,8 +632,8 @@ export default function ProviderDashboard() {
                         <>
                           <Button
                             size="sm"
-                            variant="outline"
-                            className="gap-2 bg-slate-50 hover:bg-slate-100"
+                            variant="secondary"
+                            className="gap-2"
                             onClick={() => {
                               setSelectedJobForPhoto(String(job._id));
                               setShowPhotoUpload(true);
@@ -576,7 +645,7 @@ export default function ProviderDashboard() {
 
                           <Button
                             size="sm"
-                            className="gap-2 ml-auto bg-green-600 hover:bg-green-700"
+                            className="gap-2 ml-auto bg-green-600 hover:bg-green-700 text-white"
                             onClick={() =>
                               completeJobMutation.mutate({
                                 id: String(job._id),
@@ -598,12 +667,12 @@ export default function ProviderDashboard() {
                 ))}
               </div>
             ) : (
-              <Card className="p-12 text-center border-dashed">
-                <Briefcase className="w-12 h-12 mx-auto text-gray-300 mb-4" />
-                <h3 className="text-lg font-medium mb-1">
+              <Card className="p-12 text-center border-dashed border-border bg-muted/30">
+                <Briefcase className="w-12 h-12 mx-auto text-muted-foreground mb-4 opacity-50" />
+                <h3 className="text-lg font-medium mb-1 text-foreground">
                   No active hired jobs
                 </h3>
-                <p className="text-gray-500">
+                <p className="text-muted-foreground">
                   When a customer accepts your proposal, the job will appear
                   here.
                 </p>
@@ -613,7 +682,9 @@ export default function ProviderDashboard() {
 
           <TabsContent value="services" className="space-y-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-bold">My Services</h2>
+              <h2 className="text-2xl font-bold text-foreground">
+                My Services
+              </h2>
               <Button
                 onClick={() => setShowServiceWizard(true)}
                 className="gap-2"
@@ -626,30 +697,35 @@ export default function ProviderDashboard() {
             {providerServices && providerServices.length > 0 ? (
               <div className="grid md:grid-cols-2 gap-6">
                 {providerServices.map(service => (
-                  <Card key={String(service._id)} className="p-6">
+                  <Card
+                    key={String(service._id)}
+                    className="p-6 border-border shadow-sm"
+                  >
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex-1">
-                        <h3 className="font-bold text-lg mb-1">
+                        <h3 className="font-bold text-lg mb-1 text-foreground">
                           {service.title}
                         </h3>
                         <Badge variant="secondary">{service.category}</Badge>
                       </div>
                     </div>
 
-                    <p className="text-gray-600 text-sm mb-4 line-clamp-2">
+                    <p className="text-muted-foreground text-sm mb-4 line-clamp-2">
                       {service.description}
                     </p>
 
                     <div className="grid grid-cols-2 gap-4 mb-4">
                       <div>
-                        <p className="text-xs text-gray-600">Price</p>
-                        <p className="font-bold text-lg">
+                        <p className="text-xs text-muted-foreground">Price</p>
+                        <p className="font-bold text-lg text-foreground">
                           PKR {(service.price / 100).toFixed(0)}
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-gray-600">Delivery</p>
-                        <p className="font-semibold text-sm">
+                        <p className="text-xs text-muted-foreground">
+                          Delivery
+                        </p>
+                        <p className="font-semibold text-sm text-foreground">
                           {service.deliveryTime}
                         </p>
                       </div>
@@ -662,7 +738,7 @@ export default function ProviderDashboard() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="flex-1 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        className="flex-1 text-destructive hover:bg-destructive/10 hover:text-destructive"
                       >
                         Delete
                       </Button>
@@ -671,8 +747,8 @@ export default function ProviderDashboard() {
                 ))}
               </div>
             ) : (
-              <Card className="p-12 text-center border-dashed">
-                <p className="text-gray-600 mb-4">
+              <Card className="p-12 text-center border-dashed border-border bg-muted/30">
+                <p className="text-muted-foreground mb-4">
                   You haven't created any services yet
                 </p>
                 <Button onClick={() => setShowServiceWizard(true)}>
@@ -683,7 +759,9 @@ export default function ProviderDashboard() {
           </TabsContent>
 
           <TabsContent value="browse" className="space-y-6">
-            <h2 className="text-2xl font-bold">Available Jobs</h2>
+            <h2 className="text-2xl font-bold text-foreground">
+              Available Jobs
+            </h2>
 
             {jobs && jobs.length > 0 ? (
               <div className="space-y-4">
@@ -692,38 +770,35 @@ export default function ProviderDashboard() {
                   .map(job => (
                     <Card
                       key={String(job._id)}
-                      className="p-6 hover:shadow-md transition-shadow"
+                      className="p-6 border-border shadow-sm hover:shadow-md transition-shadow hover:border-primary/50"
                     >
                       <div className="flex items-start justify-between mb-4">
                         <div className="flex-1">
-                          <div className="flex justify-between items-start mb-2">
-                            <h3 className="font-bold text-lg">{job.title}</h3>
-                            <span className="text-xs text-gray-500 flex items-center gap-1 bg-gray-100 px-2 py-1 rounded-full">
+                          <div className="flex justify-between items-start mb-2 gap-4">
+                            <h3 className="font-bold text-lg text-foreground">
+                              {job.title}
+                            </h3>
+                            <span className="text-xs text-muted-foreground flex items-center gap-1 bg-secondary px-2 py-1 rounded-full whitespace-nowrap">
                               <Clock className="w-3 h-3" />
                               {formatDate(job.createdAt)}
                             </span>
                           </div>
 
-                          <p className="text-gray-600 text-sm mb-4 line-clamp-3">
+                          <p className="text-muted-foreground text-sm mb-4 line-clamp-3">
                             {job.description}
                           </p>
 
                           <div className="flex gap-4 items-center flex-wrap text-sm">
-                            <Badge
-                              variant="secondary"
-                              className="bg-blue-50 text-blue-700 hover:bg-blue-50 border-blue-200"
-                            >
-                              {job.category}
-                            </Badge>
+                            <Badge variant="secondary">{job.category}</Badge>
 
-                            <span className="font-semibold text-orange-600 bg-orange-50 px-2 py-1 rounded-md">
+                            <span className="font-semibold text-primary bg-primary/10 px-2 py-1 rounded-md">
                               {job.budget === 0
                                 ? "Budget: Negotiable"
                                 : `Budget: PKR ${(job.budget / 100).toFixed(0)}`}
                             </span>
 
                             {job.location && (
-                              <span className="text-gray-600 flex items-center gap-1">
+                              <span className="text-muted-foreground flex items-center gap-1">
                                 <MapPin className="w-3.5 h-3.5" />
                                 {job.location}
                               </span>
@@ -732,7 +807,7 @@ export default function ProviderDashboard() {
                         </div>
                       </div>
 
-                      <div className="flex gap-2 mt-4 pt-4 border-t border-gray-100">
+                      <div className="flex gap-2 mt-4 pt-4 border-t border-border">
                         <Link
                           href={`/jobs/${String(job._id)}`}
                           className="w-full"
@@ -747,10 +822,12 @@ export default function ProviderDashboard() {
                   ))}
               </div>
             ) : (
-              <Card className="p-12 text-center border-dashed">
-                <Search className="w-12 h-12 mx-auto text-gray-300 mb-4" />
-                <h3 className="text-lg font-medium mb-1">No jobs available</h3>
-                <p className="text-gray-500">
+              <Card className="p-12 text-center border-dashed border-border bg-muted/30">
+                <Search className="w-12 h-12 mx-auto text-muted-foreground mb-4 opacity-50" />
+                <h3 className="text-lg font-medium mb-1 text-foreground">
+                  No jobs available
+                </h3>
+                <p className="text-muted-foreground">
                   Check back later for new opportunities in Quetta.
                 </p>
               </Card>
@@ -759,6 +836,7 @@ export default function ProviderDashboard() {
         </Tabs>
       </div>
 
+      {/* Service Wizard Dialog */}
       <Dialog
         open={showServiceWizard}
         onOpenChange={open => {
@@ -781,33 +859,35 @@ export default function ProviderDashboard() {
           <div className="py-4">
             {wizardStep === 1 && (
               <div className="space-y-3">
-                <p className="text-sm text-gray-600 mb-4">
+                <p className="text-sm text-muted-foreground mb-4">
                   Select a template or start from scratch:
                 </p>
                 <div className="space-y-2 max-h-96 overflow-y-auto">
                   <Button
                     variant="outline"
-                    className="w-full justify-start"
+                    className="w-full justify-start py-6"
                     onClick={() => setWizardStep(2)}
                   >
-                    <span className="flex-1 text-left">Start from scratch</span>
-                    <ChevronRight className="w-4 h-4" />
+                    <span className="flex-1 text-left font-semibold">
+                      Start from scratch
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
                   </Button>
                   {templates?.map(template => (
                     <Button
                       key={String(template._id)}
                       variant="outline"
-                      className="w-full justify-start"
+                      className="w-full justify-start py-6 h-auto"
                       onClick={() => handleTemplateSelect(template)}
                     >
                       <div className="flex-1 text-left">
                         <div className="font-semibold">{template.title}</div>
-                        <div className="text-xs text-gray-500">
+                        <div className="text-xs text-muted-foreground mt-1">
                           PKR {(template.suggestedPrice / 100).toFixed(0)}{" "}
                           suggested
                         </div>
                       </div>
-                      <ChevronRight className="w-4 h-4" />
+                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
                     </Button>
                   ))}
                 </div>
@@ -868,7 +948,7 @@ export default function ProviderDashboard() {
                       }))
                     }
                     placeholder="Describe your service..."
-                    rows={3}
+                    rows={4}
                   />
                 </div>
 
@@ -939,7 +1019,7 @@ export default function ProviderDashboard() {
                 <div>
                   <label className="block text-sm font-medium mb-2">
                     Service Portfolio Images{" "}
-                    <span className="text-gray-400 font-normal ml-1">
+                    <span className="text-muted-foreground font-normal ml-1">
                       - Optional
                     </span>
                   </label>
@@ -969,34 +1049,53 @@ export default function ProviderDashboard() {
 
             {wizardStep === 3 && (
               <div className="space-y-4">
-                <Card className="p-4 bg-gray-50">
-                  <div className="space-y-3">
+                <Card className="p-5 bg-muted/50 border-border shadow-sm">
+                  <div className="space-y-4">
                     <div>
-                      <p className="text-xs text-gray-600">Title</p>
-                      <p className="font-semibold">{serviceData.title}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-600">Category</p>
-                      <p className="font-semibold">
-                        {
-                          CATEGORIES.find(c => c.value === serviceData.category)
-                            ?.label
-                        }
+                      <p className="text-sm text-muted-foreground font-medium">
+                        Title
+                      </p>
+                      <p className="font-semibold text-lg text-foreground">
+                        {serviceData.title}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-xs text-gray-600">Price</p>
-                      <p className="font-semibold">PKR {serviceData.price}</p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground font-medium">
+                          Category
+                        </p>
+                        <Badge variant="secondary" className="mt-1">
+                          {
+                            CATEGORIES.find(
+                              c => c.value === serviceData.category
+                            )?.label
+                          }
+                        </Badge>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground font-medium">
+                          Price
+                        </p>
+                        <p className="font-semibold text-foreground mt-1">
+                          PKR {serviceData.price}
+                        </p>
+                      </div>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-600">Images Included</p>
-                      <p className="font-semibold">
+                      <p className="text-sm text-muted-foreground font-medium">
+                        Images Included
+                      </p>
+                      <p className="font-medium text-foreground mt-1">
                         {serviceData.images.length} photos
                       </p>
                     </div>
                     <div>
-                      <p className="text-xs text-gray-600">Description</p>
-                      <p className="text-sm">{serviceData.description}</p>
+                      <p className="text-sm text-muted-foreground font-medium">
+                        Description
+                      </p>
+                      <p className="text-sm text-foreground mt-1 bg-background p-3 rounded-md border border-border">
+                        {serviceData.description}
+                      </p>
                     </div>
                   </div>
                 </Card>
@@ -1004,7 +1103,7 @@ export default function ProviderDashboard() {
             )}
           </div>
 
-          <div className="flex gap-3 justify-between pt-4 border-t">
+          <div className="flex gap-3 justify-between pt-4 border-t border-border">
             <Button
               variant="outline"
               disabled={isSubmitting}
@@ -1035,9 +1134,9 @@ export default function ProviderDashboard() {
                   Creating...
                 </>
               ) : wizardStep === 3 ? (
-                "Create Service"
+                "Publish Service"
               ) : (
-                "Next"
+                "Next Step"
               )}
             </Button>
           </div>
@@ -1074,7 +1173,7 @@ export default function ProviderDashboard() {
             </div>
           </div>
 
-          <div className="flex gap-3 justify-between pt-4 border-t">
+          <div className="flex gap-3 justify-between pt-4 border-t border-border">
             <Button variant="outline" onClick={() => setShowPhotoUpload(false)}>
               Cancel
             </Button>
@@ -1099,17 +1198,18 @@ export default function ProviderDashboard() {
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-red-600 flex items-center gap-2">
+            <DialogTitle className="text-destructive flex items-center gap-2">
               <AlertTriangle className="w-5 h-5" />
               Delete Account
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <p className="text-sm text-gray-600 leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               Are you absolutely sure you want to delete your account? This
-              action <strong>cannot be undone</strong>. All your active
-              services, job history, messages, and profile data will be
-              permanently removed from QuettaGigs.
+              action{" "}
+              <strong className="text-foreground">cannot be undone</strong>. All
+              your active services, job history, messages, and profile data will
+              be permanently removed from QuettaGigs.
             </p>
             <div className="flex gap-3 justify-end pt-4">
               <Button

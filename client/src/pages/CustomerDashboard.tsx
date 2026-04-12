@@ -33,7 +33,7 @@ import { Link, useLocation } from "wouter";
 import {
   Loader2,
   Plus,
-  DollarSign,
+  Banknote,
   MapPin,
   Map as MapIcon,
   Wrench,
@@ -42,14 +42,15 @@ import {
   Search,
   LogOut,
   ChevronDown,
-  User,
   Trash2,
   AlertTriangle,
   Settings,
+  MessageCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { MapView } from "@/components/Map";
 import ImageUpload from "@/components/ui/ImageUpload";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function CustomerDashboard() {
   const { user, logout } = useAuth();
@@ -197,9 +198,9 @@ export default function CustomerDashboard() {
     : "U";
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* ── Top Navigation Bar ─────────────────────────────── */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
+      <header className="bg-card border-b border-border sticky top-0 z-50 shadow-sm">
         <div className="container mx-auto max-w-6xl px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-6">
             <Link href="/">
@@ -210,19 +211,19 @@ export default function CustomerDashboard() {
             </Link>
             <nav className="hidden md:flex items-center gap-1">
               <Link href="/">
-                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
+                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md transition-colors">
                   <Home size={15} />
                   Home
                 </a>
               </Link>
               <Link href="/jobs">
-                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
+                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md transition-colors">
                   <Briefcase size={15} />
                   Browse Jobs
                 </a>
               </Link>
               <Link href="/services">
-                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors">
+                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md transition-colors">
                   <Search size={15} />
                   Find Services
                 </a>
@@ -231,6 +232,8 @@ export default function CustomerDashboard() {
           </div>
 
           <div className="flex items-center gap-3">
+            <ThemeToggle />
+
             <Button
               size="sm"
               onClick={() => setShowCreateJob(true)}
@@ -242,7 +245,7 @@ export default function CustomerDashboard() {
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2 rounded-full pl-1 pr-2 py-1 hover:bg-gray-100 transition-colors">
+                <button className="flex items-center gap-2 rounded-full pl-1 pr-2 py-1 hover:bg-accent transition-colors border border-transparent hover:border-border">
                   <Avatar className="w-8 h-8">
                     {user?.profileImage && (
                       <AvatarImage
@@ -250,20 +253,22 @@ export default function CustomerDashboard() {
                         alt={user.name || "User"}
                       />
                     )}
-                    <AvatarFallback className="text-xs bg-primary text-white">
+                    <AvatarFallback className="text-xs bg-primary text-primary-foreground">
                       {userInitials}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="hidden sm:block text-sm font-medium max-w-[120px] truncate">
+                  <span className="hidden sm:block text-sm font-medium max-w-[120px] truncate text-foreground">
                     {user?.name || "Account"}
                   </span>
-                  <ChevronDown size={14} className="text-gray-500" />
+                  <ChevronDown size={14} className="text-muted-foreground" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <div className="px-3 py-2">
-                  <p className="text-sm font-medium truncate">{user?.name}</p>
-                  <p className="text-xs text-gray-500 truncate">
+                  <p className="text-sm font-medium truncate text-foreground">
+                    {user?.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
                     {user?.email}
                   </p>
                 </div>
@@ -293,16 +298,33 @@ export default function CustomerDashboard() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link
+                    href={
+                      user?.role === "admin"
+                        ? "/admin"
+                        : (user as any)?.userRole === "provider"
+                          ? "/provider-dashboard"
+                          : "/customer-dashboard"
+                    }
+                  >
+                    <a className="flex items-center gap-2 w-full cursor-pointer">
+                      <Briefcase size={14} />
+                      My Dashboard
+                    </a>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={handleLogout}
-                  className="cursor-pointer"
+                  className="cursor-pointer text-destructive focus:text-destructive"
                 >
                   <LogOut size={14} className="mr-2" />
                   Sign Out
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setShowDeleteDialog(true)}
-                  className="text-red-600 focus:text-red-600 cursor-pointer"
+                  className="text-destructive focus:text-destructive cursor-pointer"
                 >
                   <Trash2 size={14} className="mr-2" />
                   Delete Account
@@ -312,28 +334,28 @@ export default function CustomerDashboard() {
           </div>
         </div>
 
-        <div className="md:hidden border-t border-gray-100 px-4 py-2 flex gap-1 overflow-x-auto">
+        <div className="md:hidden border-t border-border px-4 py-2 flex gap-1 overflow-x-auto bg-card">
           <Link href="/">
-            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md whitespace-nowrap transition-colors">
+            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md whitespace-nowrap transition-colors">
               <Home size={14} />
               Home
             </a>
           </Link>
           <Link href="/jobs">
-            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md whitespace-nowrap transition-colors">
+            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md whitespace-nowrap transition-colors">
               <Briefcase size={14} />
               Jobs
             </a>
           </Link>
           <Link href="/services">
-            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md whitespace-nowrap transition-colors">
+            <a className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md whitespace-nowrap transition-colors">
               <Search size={14} />
               Services
             </a>
           </Link>
           <button
             onClick={() => setShowCreateJob(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-primary font-medium hover:bg-primary/5 rounded-md whitespace-nowrap transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-sm text-primary font-medium hover:bg-primary/10 rounded-md whitespace-nowrap transition-colors"
           >
             <Plus size={14} />
             Post Job
@@ -343,54 +365,77 @@ export default function CustomerDashboard() {
 
       {/* ── Page Content ────────────────────────────────────── */}
       <div className="container mx-auto max-w-6xl py-8 px-4">
-        <div className="mb-8 flex items-center justify-between">
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-4xl font-bold mb-2">Customer Dashboard</h1>
-            <p className="text-gray-600">
+            <h1 className="text-4xl font-bold mb-2 text-foreground">
+              Customer Dashboard
+            </h1>
+            <p className="text-muted-foreground">
               Manage your jobs and find service providers
             </p>
           </div>
           <Button
             size="lg"
             onClick={() => setShowCreateJob(true)}
-            className="hidden sm:flex"
+            className="hidden sm:flex shadow-sm"
           >
             <Plus className="w-4 h-4 mr-2" />
             Post a Job
           </Button>
         </div>
 
-        <div className="grid md:grid-cols-4 gap-4 mb-8">
-          <Card className="p-6">
-            <p className="text-sm text-gray-600 mb-2">Total Jobs</p>
-            <p className="text-3xl font-bold">{myJobs.length}</p>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <Card className="p-4 sm:p-6 border-border shadow-sm">
+            <p className="text-sm text-muted-foreground mb-1 sm:mb-2 font-medium">
+              Total Jobs
+            </p>
+            <p className="text-2xl sm:text-3xl font-bold text-foreground">
+              {myJobs.length}
+            </p>
           </Card>
-          <Card className="p-6">
-            <p className="text-sm text-gray-600 mb-2">Open Jobs</p>
-            <p className="text-3xl font-bold text-green-600">
+          <Card className="p-4 sm:p-6 border-border shadow-sm">
+            <p className="text-sm text-muted-foreground mb-1 sm:mb-2 font-medium">
+              Open Jobs
+            </p>
+            <p className="text-2xl sm:text-3xl font-bold text-green-600 dark:text-green-400">
               {openJobs.length}
             </p>
           </Card>
-          <Card className="p-6">
-            <p className="text-sm text-gray-600 mb-2">In Progress</p>
-            <p className="text-3xl font-bold text-blue-600">
+          <Card className="p-4 sm:p-6 border-border shadow-sm">
+            <p className="text-sm text-muted-foreground mb-1 sm:mb-2 font-medium">
+              In Progress
+            </p>
+            <p className="text-2xl sm:text-3xl font-bold text-blue-600 dark:text-blue-400">
               {inProgressJobs.length}
             </p>
           </Card>
-          <Card className="p-6">
-            <p className="text-sm text-gray-600 mb-2">Completed</p>
-            <p className="text-3xl font-bold text-gray-600">
+          <Card className="p-4 sm:p-6 border-border shadow-sm">
+            <p className="text-sm text-muted-foreground mb-1 sm:mb-2 font-medium">
+              Completed
+            </p>
+            <p className="text-2xl sm:text-3xl font-bold text-muted-foreground">
               {completedJobs.length}
             </p>
           </Card>
         </div>
 
         <Tabs defaultValue="all" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="all">All Jobs</TabsTrigger>
-            <TabsTrigger value="open">Open</TabsTrigger>
-            <TabsTrigger value="in-progress">In Progress</TabsTrigger>
-            <TabsTrigger value="completed">Completed</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-4 h-auto p-1 bg-muted/50 border border-border">
+            <TabsTrigger value="all" className="py-2 text-xs sm:text-sm">
+              All Jobs
+            </TabsTrigger>
+            <TabsTrigger value="open" className="py-2 text-xs sm:text-sm">
+              Open
+            </TabsTrigger>
+            <TabsTrigger
+              value="in-progress"
+              className="py-2 text-xs sm:text-sm"
+            >
+              In Progress
+            </TabsTrigger>
+            <TabsTrigger value="completed" className="py-2 text-xs sm:text-sm">
+              Completed
+            </TabsTrigger>
           </TabsList>
 
           {["all", "open", "in-progress", "completed"].map(tab => {
@@ -404,69 +449,106 @@ export default function CustomerDashboard() {
                     : completedJobs;
 
             return (
-              <TabsContent key={tab} value={tab} className="space-y-4">
+              <TabsContent key={tab} value={tab} className="space-y-4 mt-6">
                 {isLoading ? (
                   <div className="flex justify-center py-12">
                     <Loader2 className="animate-spin w-8 h-8 text-primary" />
                   </div>
                 ) : filtered.length > 0 ? (
-                  filtered.map(job => (
-                    <Link
-                      key={String(job._id)}
-                      href={`/jobs/${String(job._id)}`}
-                    >
-                      <Card className="hover:shadow-lg transition-shadow cursor-pointer p-6">
-                        <div className="flex items-start justify-between">
+                  <div className="grid gap-4">
+                    {filtered.map(job => (
+                      <Card
+                        key={String(job._id)}
+                        onClick={() => setLocation(`/jobs/${String(job._id)}`)}
+                        className="hover:shadow-md transition-all cursor-pointer p-5 sm:p-6 border-border shadow-sm group hover:border-primary/50"
+                      >
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                           <div className="flex-1">
-                            <h3 className="text-lg font-bold mb-1">
+                            <h3 className="text-lg font-bold mb-1 text-foreground group-hover:text-primary transition-colors line-clamp-1">
                               {job.title}
                             </h3>
-                            <p className="text-gray-600 text-sm line-clamp-1">
+                            <p className="text-muted-foreground text-sm line-clamp-1 sm:line-clamp-2">
                               {job.description}
                             </p>
                           </div>
-                          <Badge
-                            className={
-                              JOB_STATUSES[
-                                job.status as keyof typeof JOB_STATUSES
-                              ]?.color
-                            }
-                          >
-                            {
-                              JOB_STATUSES[
-                                job.status as keyof typeof JOB_STATUSES
-                              ]?.label
-                            }
-                          </Badge>
-                        </div>
-                        <div className="flex gap-4 mt-4 text-sm">
-                          <span className="text-gray-600">{job.category}</span>
-                          <div className="flex items-center gap-1 text-orange-600 font-semibold">
-                            <DollarSign className="w-4 h-4" />
-                            {job.budget === 0
-                              ? "Negotiable"
-                              : `PKR ${(job.budget / 100).toFixed(0)}`}
+                          <div className="self-start">
+                            <Badge
+                              variant="outline"
+                              className={
+                                job.status === "completed"
+                                  ? "bg-secondary text-secondary-foreground border-border"
+                                  : job.status === "in-progress"
+                                    ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
+                                    : job.status === "cancelled"
+                                      ? "bg-destructive/10 text-destructive border-destructive/20"
+                                      : "bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/20"
+                              }
+                            >
+                              {
+                                JOB_STATUSES[
+                                  job.status as keyof typeof JOB_STATUSES
+                                ]?.label
+                              }
+                            </Badge>
                           </div>
-                          {job.location && (
-                            <div className="flex items-center gap-1 text-gray-500">
-                              <MapPin className="w-3 h-3" />
-                              <span className="truncate max-w-[120px]">
-                                {job.location}
-                              </span>
+                        </div>
+                        <div className="flex flex-wrap gap-4 mt-4 pt-4 border-t border-border/50 text-sm justify-between items-center w-full">
+                          <div className="flex flex-wrap gap-4 items-center">
+                            <Badge
+                              variant="secondary"
+                              className="font-normal text-muted-foreground bg-muted/50 border-transparent"
+                            >
+                              {job.category}
+                            </Badge>
+                            <div className="flex items-center gap-1 text-primary font-medium">
+                              <Banknote className="w-4 h-4" />
+                              {job.budget === 0
+                                ? "Negotiable"
+                                : `PKR ${(job.budget / 100).toFixed(0)}`}
                             </div>
+                            {job.location && (
+                              <div className="flex items-center gap-1 text-muted-foreground">
+                                <MapPin className="w-3.5 h-3.5" />
+                                <span className="truncate max-w-[150px] sm:max-w-xs">
+                                  {job.location}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Message Provider Quick Action */}
+                          {job.hiredProviderId && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              className="gap-2 z-10"
+                              onClick={e => {
+                                e.stopPropagation();
+                                setLocation(
+                                  `/chat/${String(job.hiredProviderId)}`
+                                );
+                              }}
+                            >
+                              <MessageCircle className="w-4 h-4 text-primary" />
+                              <span className="hidden sm:inline">
+                                Message Provider
+                              </span>
+                              <span className="sm:hidden">Message</span>
+                            </Button>
                           )}
                         </div>
                       </Card>
-                    </Link>
-                  ))
+                    ))}
+                  </div>
                 ) : (
-                  <Card className="p-12 text-center">
-                    <Briefcase className="w-10 h-10 text-gray-300 mx-auto mb-4" />
-                    <p className="text-gray-500 mb-1 font-medium">
+                  <Card className="p-12 text-center border-dashed border-border bg-muted/30">
+                    <Briefcase className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+                    <p className="text-foreground mb-2 font-medium text-lg">
                       No jobs here yet
                     </p>
-                    <p className="text-gray-400 text-sm mb-6">
-                      Post a job and start finding service providers in Quetta
+                    <p className="text-muted-foreground mb-8 max-w-sm mx-auto">
+                      Post a job and start finding skilled service providers in
+                      Quetta today.
                     </p>
                     {tab === "all" && (
                       <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -474,7 +556,11 @@ export default function CustomerDashboard() {
                           <Plus className="w-4 h-4 mr-2" />
                           Post Your First Job
                         </Button>
-                        <Button variant="outline" asChild>
+                        <Button
+                          variant="outline"
+                          asChild
+                          className="bg-background"
+                        >
                           <Link href="/services">Browse Services Instead</Link>
                         </Button>
                       </div>
@@ -512,9 +598,9 @@ export default function CustomerDashboard() {
             <DialogTitle>Post a New Job</DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-4">
+          <div className="space-y-4 py-4">
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium mb-2 text-foreground">
                 Job Title *
               </label>
               <Input
@@ -527,7 +613,7 @@ export default function CustomerDashboard() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium mb-2 text-foreground">
                 Description *
               </label>
               <Textarea
@@ -541,7 +627,7 @@ export default function CustomerDashboard() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium mb-2 text-foreground">
                 Category *
               </label>
               <Select
@@ -564,9 +650,9 @@ export default function CustomerDashboard() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium mb-2 text-foreground">
                 Budget (PKR){" "}
-                <span className="text-gray-400 font-normal ml-1">
+                <span className="text-muted-foreground font-normal ml-1">
                   - Optional
                 </span>
               </label>
@@ -584,9 +670,9 @@ export default function CustomerDashboard() {
 
             {/* Image Upload section via Cloudinary */}
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label className="block text-sm font-medium mb-2 text-foreground">
                 Job Images{" "}
-                <span className="text-gray-400 font-normal ml-1">
+                <span className="text-muted-foreground font-normal ml-1">
                   - Optional
                 </span>
               </label>
@@ -615,13 +701,15 @@ export default function CustomerDashboard() {
             {/* Location — text + map toggle */}
             <div>
               <div className="flex items-center justify-between mb-2">
-                <label className="block text-sm font-medium">Location</label>
+                <label className="block text-sm font-medium text-foreground">
+                  Location
+                </label>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => setShowMap(v => !v)}
-                  className="text-orange-600 hover:text-orange-700 px-2"
+                  className="text-primary hover:text-primary/80 hover:bg-primary/10 px-2 h-8"
                 >
                   <MapIcon className="w-4 h-4 mr-1" />
                   {showMap ? "Hide map" : "Pick on map"}
@@ -637,18 +725,18 @@ export default function CustomerDashboard() {
               />
 
               {showMap && (
-                <div className="mt-3 rounded-lg overflow-hidden border border-gray-200">
-                  <p className="text-xs text-gray-500 px-3 py-2 bg-gray-50">
+                <div className="mt-3 rounded-lg overflow-hidden border border-border">
+                  <p className="text-xs text-muted-foreground px-3 py-2 bg-muted/50 border-b border-border">
                     Click anywhere on the map to set the job location
                   </p>
                   <MapView
-                    className="h-[280px]"
+                    className="h-[280px] w-full"
                     initialCenter={QUETTA_CENTER}
                     initialZoom={13}
                     onMapReady={handleMapReady}
                   />
                   {formData.latitude && (
-                    <p className="text-xs text-green-600 px-3 py-2 bg-green-50 flex items-center gap-1">
+                    <p className="text-xs text-green-600 dark:text-green-400 px-3 py-2 bg-green-500/10 flex items-center gap-1 border-t border-border">
                       <MapPin className="w-3 h-3" />
                       {formData.location}
                     </p>
@@ -657,7 +745,7 @@ export default function CustomerDashboard() {
               )}
             </div>
 
-            <div className="flex gap-2 pt-2">
+            <div className="flex gap-3 pt-4 border-t border-border">
               <Button
                 variant="outline"
                 className="flex-1"
@@ -691,19 +779,20 @@ export default function CustomerDashboard() {
       <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-red-600 flex items-center gap-2">
+            <DialogTitle className="text-destructive flex items-center gap-2">
               <AlertTriangle className="w-5 h-5" />
               Delete Account
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <p className="text-sm text-gray-600 leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               Are you absolutely sure you want to delete your account? This
-              action <strong>cannot be undone</strong>. All your posted jobs,
-              messages, and profile data will be permanently removed from
-              QuettaGigs.
+              action{" "}
+              <strong className="text-foreground">cannot be undone</strong>. All
+              your posted jobs, messages, and profile data will be permanently
+              removed from QuettaGigs.
             </p>
-            <div className="flex gap-3 justify-end pt-4">
+            <div className="flex gap-3 justify-end pt-4 border-t border-border">
               <Button
                 variant="outline"
                 onClick={() => setShowDeleteDialog(false)}

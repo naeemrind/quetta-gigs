@@ -75,9 +75,9 @@ export default function JobListing() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
-      <div className="bg-card border-b border-border sticky top-0 z-40">
+      <div className="bg-card border-b border-border sticky top-0 z-40 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/">
             <h1 className="text-2xl font-bold cursor-pointer hover:text-primary transition-colors flex items-center gap-2">
@@ -115,12 +115,12 @@ export default function JobListing() {
         {/* Page Title */}
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-4xl font-bold mb-2 flex items-center gap-3">
+            <h1 className="text-4xl font-bold mb-2 flex items-center gap-3 text-foreground">
               <Briefcase className="text-primary" size={36} />
               Browse Jobs
             </h1>
             <p className="text-muted-foreground flex items-center gap-2">
-              <Zap size={18} />
+              <Zap size={18} className="text-primary" />
               Find opportunities and start earning today
             </p>
           </div>
@@ -132,7 +132,7 @@ export default function JobListing() {
                   : "/customer-dashboard"
               }
             >
-              <Button size="lg" className="flex items-center gap-2">
+              <Button size="lg" className="flex items-center gap-2 shadow-sm">
                 <Briefcase size={18} />
                 My Dashboard
               </Button>
@@ -141,25 +141,26 @@ export default function JobListing() {
         </div>
 
         {/* Filters */}
-        <div className="bg-card border border-border rounded-lg p-6 mb-8">
-          <div className="grid md:grid-cols-4 gap-4">
+        <div className="bg-card border border-border rounded-xl p-6 mb-8 shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {/* Search Input */}
             <div>
-              <label className="flex text-sm font-medium mb-2 items-center gap-2">
-                <Search size={16} />
+              <label className="flex text-sm font-medium mb-2 items-center gap-2 text-foreground">
+                <Search size={16} className="text-muted-foreground" />
                 Search
               </label>
               <Input
                 placeholder="Search jobs..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
+                className="bg-background"
               />
             </div>
 
             {/* Category Filter */}
             <div>
-              <label className="flex text-sm font-medium mb-2 items-center gap-2">
-                <Filter size={16} />
+              <label className="flex text-sm font-medium mb-2 items-center gap-2 text-foreground">
+                <Filter size={16} className="text-muted-foreground" />
                 Category
               </label>
               <Select
@@ -168,7 +169,7 @@ export default function JobListing() {
                   setSelectedCategory(val === "all" ? "" : val)
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="bg-background">
                   <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
                 <SelectContent>
@@ -184,8 +185,8 @@ export default function JobListing() {
 
             {/* Status Filter */}
             <div>
-              <label className="flex text-sm font-medium mb-2 items-center gap-2">
-                <AlertCircle size={16} />
+              <label className="flex text-sm font-medium mb-2 items-center gap-2 text-foreground">
+                <AlertCircle size={16} className="text-muted-foreground" />
                 Status
               </label>
               <Select
@@ -194,7 +195,7 @@ export default function JobListing() {
                   setSelectedStatus(val === "all" ? "" : val)
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger className="bg-background">
                   <SelectValue placeholder="All Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -210,7 +211,7 @@ export default function JobListing() {
             <div className="flex items-end">
               <Button
                 variant="outline"
-                className="w-full flex items-center justify-center gap-2"
+                className="w-full flex items-center justify-center gap-2 border-border hover:bg-accent"
                 onClick={() => {
                   setSelectedCategory("");
                   setSelectedStatus("");
@@ -218,7 +219,7 @@ export default function JobListing() {
                 }}
               >
                 <X size={18} />
-                Clear
+                Clear Filters
               </Button>
             </div>
           </div>
@@ -237,7 +238,7 @@ export default function JobListing() {
                 href={isAuthenticated ? `/jobs/${String(job._id)}` : "#"}
               >
                 <Card
-                  className="hover:shadow-lg transition-all hover:border-primary cursor-pointer p-6 group"
+                  className="hover:shadow-lg transition-all hover:border-primary cursor-pointer p-6 group bg-card border-border shadow-sm"
                   onClick={() =>
                     !isAuthenticated &&
                     alert("Please sign in to view job details")
@@ -245,7 +246,7 @@ export default function JobListing() {
                 >
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
-                      <h3 className="text-xl font-bold mb-1 group-hover:text-primary transition-colors">
+                      <h3 className="text-xl font-bold mb-1 group-hover:text-primary transition-colors text-foreground">
                         {job.title}
                       </h3>
                       <p className="text-muted-foreground line-clamp-2">
@@ -254,7 +255,7 @@ export default function JobListing() {
                     </div>
                     <Badge
                       variant="outline"
-                      className="flex items-center gap-1 ml-4 flex-shrink-0"
+                      className="flex items-center gap-1 ml-4 flex-shrink-0 border-border"
                     >
                       {getStatusIcon(job.status)}
                       {
@@ -266,7 +267,10 @@ export default function JobListing() {
 
                   <div className="flex flex-wrap gap-4 items-center text-sm">
                     <div className="flex items-center gap-2">
-                      <Badge className="flex items-center gap-1">
+                      <Badge
+                        variant="secondary"
+                        className="bg-muted text-muted-foreground border-transparent"
+                      >
                         {job.category}
                       </Badge>
                     </div>
@@ -308,9 +312,9 @@ export default function JobListing() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-12 bg-card border border-border rounded-lg">
+          <div className="text-center py-12 bg-card border border-border rounded-lg shadow-sm">
             <Briefcase
-              className="mx-auto text-muted-foreground mb-4"
+              className="mx-auto text-muted-foreground mb-4 opacity-50"
               size={48}
             />
             <p className="text-muted-foreground mb-4">
@@ -323,7 +327,7 @@ export default function JobListing() {
                 setSelectedStatus("");
                 setSearchTerm("");
               }}
-              className="flex items-center gap-2 mx-auto"
+              className="flex items-center gap-2 mx-auto border-border"
             >
               <X size={18} />
               Clear Filters

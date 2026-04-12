@@ -18,7 +18,8 @@ import Payment from "./pages/Payment";
 import Auth from "./pages/Auth";
 import AdminDashboard from "./pages/AdminDashboard";
 import VerifyEmail from "./pages/VerifyEmail";
-import ProfileSettings from "./pages/ProfileSettings"; // Import the new page
+import ProfileSettings from "./pages/ProfileSettings";
+import { toast } from "sonner"; // FIXED: Added missing import
 
 function Router() {
   return (
@@ -32,14 +33,12 @@ function Router() {
       <Route path="/jobs/:id" component={JobDetail} />
       <Route path="/customer-dashboard" component={CustomerDashboard} />
       <Route path="/provider-dashboard" component={ProviderDashboard} />
-      <Route path="/profile-settings" component={ProfileSettings} />{" "}
-      {/* Add the new route here */}
+      <Route path="/profile-settings" component={ProfileSettings} />
       <Route path="/chat/:userId" component={Chat} />
       <Route path="/profile/:providerId" component={ProviderProfile} />
       <Route path="/payment" component={Payment} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/404" component={NotFound} />
-      {/* Final fallback */}
       <Route component={NotFound} />
     </Switch>
   );

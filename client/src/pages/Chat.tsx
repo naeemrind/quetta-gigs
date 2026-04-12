@@ -3,17 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useSocket } from "@/contexts/SocketContext";
-import {
-  Loader2,
-  Send,
-  User,
-  ArrowLeft,
-  Check,
-  CheckCheck,
-} from "lucide-react";
+import { Loader2, Send, ArrowLeft, Check, CheckCheck } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Chat() {
@@ -27,24 +21,29 @@ export default function Chat() {
 
   const otherUserId = userId || "";
 
-  // Load conversation history.
-  // This backend call also marks unread messages from otherUserId as read and emits a socket event to them.
-  const { data: conversation, isLoading } =
+  // Load conversation history and user details
+  const { data: conversationData, isLoading } =
     trpc.messages.getConversation.useQuery(
       { userId: otherUserId },
       { enabled: !!otherUserId && !!user?._id }
     );
 
-  // Fallback to determine the other user's name
+  const otherUser = conversationData?.otherUser;
   const otherUserName =
-    messages.find(m => String(m.senderId) === otherUserId)?.senderName ||
-    `User ${otherUserId.slice(-4).toUpperCase()}`;
+    otherUser?.name || `User ${otherUserId.slice(-4).toUpperCase()}`;
+  const otherUserProfileImage = otherUser?.profileImage;
+  const userInitials = otherUserName
+    .split(" ")
+    .map((n: string) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
 
   useEffect(() => {
-    if (conversation) {
-      setMessages(conversation);
+    if (conversationData?.messages) {
+      setMessages(conversationData.messages);
     }
-  }, [conversation]);
+  }, [conversationData]);
 
   // Socket event listeners for real-time messaging and read receipts
   useEffect(() => {
@@ -175,9 +174,11 @@ export default function Chat() {
         <div className="container mx-auto max-w-3xl px-4 h-16 flex items-center gap-4">
           <Link
             href={
-              (user as any)?.userRole === "provider"
-                ? "/provider-dashboard"
-                : "/customer-dashboard"
+              user?.role === "admin"
+                ? "/admin"
+                : (user as any)?.userRole === "provider"
+                  ? "/provider-dashboard"
+                  : "/customer-dashboard"
             }
           >
             <Button
@@ -189,9 +190,18 @@ export default function Chat() {
             </Button>
           </Link>
 
-          <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center shrink-0">
-            <User className="w-5 h-5 text-primary" />
-          </div>
+          <Avatar className="w-10 h-10 border border-slate-200 shadow-sm">
+            {otherUserProfileImage ? (
+              <AvatarImage
+                src={otherUserProfileImage}
+                alt={otherUserName}
+                className="object-cover"
+              />
+            ) : null}
+            <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
+              {userInitials}
+            </AvatarFallback>
+          </Avatar>
 
           <div className="flex-1 min-w-0">
             <h2 className="font-bold text-slate-900 truncate">

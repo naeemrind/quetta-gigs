@@ -137,7 +137,10 @@ export const authRouter = router({
       });
       ctx.res.cookie(COOKIE_NAME, token, getSessionCookieOptions(ctx.req));
 
-      return { success: true, user: { id: user._id, userRole: user.userRole } };
+      return {
+        success: true,
+        user: { id: user._id, userRole: user.userRole, role: user.role },
+      };
     }),
 
   // 5. VERIFY EMAIL
@@ -170,7 +173,10 @@ export const authRouter = router({
       });
       ctx.res.cookie(COOKIE_NAME, token, getSessionCookieOptions(ctx.req));
 
-      return { success: true, user: { id: user._id, userRole: user.userRole } };
+      return {
+        success: true,
+        user: { id: user._id, userRole: user.userRole, role: user.role },
+      };
     }),
 
   // 6. GOOGLE LOGIN / REGISTRATION
@@ -233,7 +239,10 @@ export const authRouter = router({
       });
       ctx.res.cookie(COOKIE_NAME, token, getSessionCookieOptions(ctx.req));
 
-      return { success: true, user: { id: user._id, userRole: user.userRole } };
+      return {
+        success: true,
+        user: { id: user._id, userRole: user.userRole, role: user.role },
+      };
     }),
 
   // 7. UPDATE PROFILE (Name, Phone, Image)

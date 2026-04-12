@@ -17,21 +17,26 @@ export default function Auth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleSuccessRedirect = (userRole: string) => {
+  // FIXED: Handle success redirect based on full user object (admin check first)
+  const handleSuccessRedirect = (user: { userRole: string; role: string }) => {
+    if (user.role === "admin") {
+      window.location.href = "/admin";
+      return;
+    }
     window.location.href =
-      userRole === "customer" ? "/customer-dashboard" : "/provider-dashboard";
+      user.userRole === "customer"
+        ? "/customer-dashboard"
+        : "/provider-dashboard";
   };
 
   // tRPC Mutations
   const loginEmail = trpc.auth.loginEmail.useMutation({
-    onSuccess: data => handleSuccessRedirect(data.user.userRole),
+    onSuccess: data => handleSuccessRedirect(data.user),
     onError: err => toast.error(err.message),
   });
 
   const registerEmail = trpc.auth.registerEmail.useMutation({
     onSuccess: data => {
-      // The backend now requires email verification.
-      // We inform the user and switch them to the sign-in tab.
       toast.success(
         data.message ||
           "Registration successful! Please check your email to verify your account."
@@ -43,7 +48,7 @@ export default function Auth() {
   });
 
   const loginGoogle = trpc.auth.loginGoogle.useMutation({
-    onSuccess: data => handleSuccessRedirect(data.user.userRole),
+    onSuccess: data => handleSuccessRedirect(data.user),
     onError: err => toast.error(err.message),
   });
 
@@ -76,7 +81,10 @@ export default function Auth() {
     loginEmail.isPending || registerEmail.isPending || loginGoogle.isPending;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-blue-600/10 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4">
+      {/* Subtle background gradient to keep the aetheric look in both themes */}
+      <div className="fixed inset-0 -z-10 bg-gradient-to-br from-primary/10 via-background to-blue-600/10" />
+
       <div className="w-full max-w-md">
         {/* Logo & Header */}
         <div className="text-center mb-8">
@@ -93,7 +101,7 @@ export default function Auth() {
           </p>
         </div>
 
-        <Card className="p-6 shadow-xl border-0 bg-card/80 backdrop-blur-sm">
+        <Card className="p-6 shadow-xl border-border bg-card/80 backdrop-blur-sm">
           <Tabs
             value={activeTab}
             onValueChange={setActiveTab}
@@ -108,7 +116,7 @@ export default function Auth() {
             <TabsContent value="signin">
               <form onSubmit={handleEmailSignIn} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label className="block text-sm font-medium mb-1 text-foreground">
                     Email Address
                   </label>
                   <Input
@@ -117,10 +125,11 @@ export default function Auth() {
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     required
+                    className="bg-background"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label className="block text-sm font-medium mb-1 text-foreground">
                     Password
                   </label>
                   <Input
@@ -129,6 +138,7 @@ export default function Auth() {
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     required
+                    className="bg-background"
                   />
                 </div>
                 <Button type="submit" className="w-full" disabled={isLoading}>
@@ -143,7 +153,7 @@ export default function Auth() {
 
               <div className="relative my-6">
                 <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t" />
+                  <span className="w-full border-t border-border" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
                   <span className="bg-card px-2 text-muted-foreground">
@@ -168,8 +178,8 @@ export default function Auth() {
                   onClick={() => setRole("customer")}
                   className={`border rounded-lg p-3 cursor-pointer text-center transition-all ${
                     role === "customer"
-                      ? "border-primary bg-primary/5 text-primary shadow-sm"
-                      : "hover:border-primary/50 text-muted-foreground"
+                      ? "border-primary bg-primary/10 text-primary shadow-sm"
+                      : "border-border hover:border-primary/50 text-muted-foreground"
                   }`}
                 >
                   <Users className="mx-auto mb-1" size={20} />
@@ -179,8 +189,8 @@ export default function Auth() {
                   onClick={() => setRole("provider")}
                   className={`border rounded-lg p-3 cursor-pointer text-center transition-all ${
                     role === "provider"
-                      ? "border-primary bg-primary/5 text-primary shadow-sm"
-                      : "hover:border-primary/50 text-muted-foreground"
+                      ? "border-primary bg-primary/10 text-primary shadow-sm"
+                      : "border-border hover:border-primary/50 text-muted-foreground"
                   }`}
                 >
                   <Briefcase className="mx-auto mb-1" size={20} />
@@ -190,7 +200,7 @@ export default function Auth() {
 
               <form onSubmit={handleEmailSignUp} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label className="block text-sm font-medium mb-1 text-foreground">
                     Full Name
                   </label>
                   <Input
@@ -199,10 +209,11 @@ export default function Auth() {
                     value={name}
                     onChange={e => setName(e.target.value)}
                     required
+                    className="bg-background"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label className="block text-sm font-medium mb-1 text-foreground">
                     Email Address
                   </label>
                   <Input
@@ -211,10 +222,11 @@ export default function Auth() {
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     required
+                    className="bg-background"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">
+                  <label className="block text-sm font-medium mb-1 text-foreground">
                     Password
                   </label>
                   <Input
@@ -224,6 +236,7 @@ export default function Auth() {
                     onChange={e => setPassword(e.target.value)}
                     required
                     minLength={6}
+                    className="bg-background"
                   />
                 </div>
                 <Button type="submit" className="w-full" disabled={isLoading}>
@@ -238,7 +251,7 @@ export default function Auth() {
 
               <div className="relative my-6">
                 <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t" />
+                  <span className="w-full border-t border-border" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
                   <span className="bg-card px-2 text-muted-foreground">

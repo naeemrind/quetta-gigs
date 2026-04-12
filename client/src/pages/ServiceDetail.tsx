@@ -1,414 +1,314 @@
-import { useParams } from "wouter";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { trpc } from "@/lib/trpc";
+import { CATEGORIES } from "@shared/constants";
+import { Link } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
+import ThemeToggle from "@/components/ThemeToggle";
+import { getLoginUrl } from "@/const";
 import {
   Loader2,
   Star,
-  MessageCircle,
-  ArrowLeft,
-  Wrench,
-  Clock,
+  Search,
   Banknote,
-  MapPin,
-  CheckCircle2,
+  Clock,
+  ChevronRight,
+  Wrench,
+  X,
+  LogIn,
+  UserPlus,
+  User,
 } from "lucide-react";
-import { Link } from "wouter";
-import { getLoginUrl } from "@/const";
 
-export default function ServiceDetail() {
-  const { id } = useParams();
-  const { user, isAuthenticated } = useAuth();
-  const serviceId = id || "";
+export default function ServiceListing() {
+  const { isAuthenticated } = useAuth();
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
 
-  const [selectedImage, setSelectedImage] = useState<string>("");
+  // In a real production environment, the backend list procedure
+  // should be updated to include the first image URL for each service.
+  const { data: services, isLoading } = trpc.services.list.useQuery({
+    category: selectedCategory || undefined,
+  });
 
-  const { data: serviceData, isLoading } = trpc.services.getDetail.useQuery(
-    { id: serviceId },
-    { enabled: !!serviceId }
-  );
+  const filteredServices =
+    services?.filter(
+      service =>
+        service.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        service.description.toLowerCase().includes(searchTerm.toLowerCase())
+    ) || [];
 
-  const { data: providerProfile } = trpc.provider.getProfile.useQuery(
-    {
-      userId: serviceData?.service.providerId
-        ? String(serviceData.service.providerId)
-        : "",
-    },
-    { enabled: !!serviceData?.service.providerId }
-  );
-
-  const { data: reviews } = trpc.reviews.getProviderReviews.useQuery(
-    {
-      providerId: serviceData?.service.providerId
-        ? String(serviceData.service.providerId)
-        : "",
-    },
-    { enabled: !!serviceData?.service.providerId }
-  );
-
-  // Set initial selected image when data loads
-  useEffect(() => {
-    if (serviceData?.images && serviceData.images.length > 0) {
-      setSelectedImage(serviceData.images[0].imageUrl);
+  const handleServiceClick = () => {
+    if (!isAuthenticated) {
+      setShowAuthPrompt(true);
     }
-  }, [serviceData]);
-
-  const formatDate = (dateString: string | Date) => {
-    return new Date(dateString).toLocaleDateString("en-PK", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center min-h-screen bg-gray-50">
-        <Loader2 className="animate-spin w-12 h-12 text-primary" />
-      </div>
-    );
-  }
-
-  if (!serviceData) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
-        <Wrench className="w-16 h-16 text-gray-300 mb-4" />
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">
-          Service Not Found
-        </h2>
-        <p className="text-gray-500 mb-6">
-          The service you are looking for does not exist or was removed.
-        </p>
-        <Link href="/services">
-          <Button className="gap-2">
-            <ArrowLeft className="w-4 h-4" />
-            Back to Services
-          </Button>
-        </Link>
-      </div>
-    );
-  }
-
-  const { service, images } = serviceData;
-  const avgRating = providerProfile?.averageRating
-    ? (providerProfile.averageRating / 10).toFixed(1)
-    : "New";
-
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="max-w-6xl mx-auto py-8 px-4">
-        <Link href="/services">
-          <Button
-            variant="ghost"
-            className="mb-6 gap-2 text-muted-foreground hover:text-foreground pl-0"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Back to Services
-          </Button>
-        </Link>
-
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* ── Left Column: Service Details & Gallery ── */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Title Section */}
-            <div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-4 leading-tight">
-                {service.title}
-              </h1>
-              <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
-                    <span className="text-primary font-bold">
-                      {providerProfile?.userId
-                        ?.toString()
-                        .slice(-2)
-                        .toUpperCase() || "P"}
-                    </span>
-                  </div>
-                  <span className="font-medium text-slate-900">
-                    Verified Provider
-                  </span>
-                </div>
-                <div className="flex items-center gap-1 text-yellow-600 font-semibold">
-                  <Star className="w-4 h-4 fill-yellow-500 text-yellow-500" />
-                  {avgRating}{" "}
-                  <span className="text-slate-500 font-normal">
-                    ({providerProfile?.totalReviews || 0} reviews)
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Interactive Image Gallery */}
-            {images.length > 0 ? (
-              <Card className="overflow-hidden border-border shadow-sm p-1 bg-card">
-                <div className="aspect-video bg-muted rounded-md overflow-hidden relative flex items-center justify-center">
-                  <img
-                    src={selectedImage}
-                    alt={service.title}
-                    className="object-contain w-full h-full max-h-[500px]"
-                  />
-                </div>
-
-                {images.length > 1 && (
-                  <div className="flex gap-2 p-2 overflow-x-auto mt-1">
-                    {images.map((img, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setSelectedImage(img.imageUrl)}
-                        className={`relative w-24 h-20 shrink-0 rounded-md overflow-hidden border-2 transition-all ${
-                          selectedImage === img.imageUrl
-                            ? "border-primary opacity-100 ring-2 ring-primary/20 ring-offset-1"
-                            : "border-transparent opacity-60 hover:opacity-100"
-                        }`}
-                      >
-                        <img
-                          src={img.imageUrl}
-                          alt={`Thumbnail ${idx + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </Card>
-            ) : (
-              <div className="aspect-video bg-slate-100 rounded-xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center text-slate-400">
-                <Wrench className="w-16 h-16 mb-4 opacity-50" />
-                <p>No portfolio images provided yet.</p>
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Header */}
+      <div className="bg-card border-b border-border sticky top-0 z-40 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+          <Link href="/">
+            <h1 className="text-2xl font-bold cursor-pointer hover:text-primary transition-colors flex items-center gap-2">
+              <Wrench className="text-primary" size={28} />
+              QuettaGigs
+            </h1>
+          </Link>
+          <div className="flex items-center gap-4">
+            <ThemeToggle />
+            {!isAuthenticated && (
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setShowAuthPrompt(true)}
+                  className="flex items-center gap-2"
+                >
+                  <LogIn size={18} />
+                  Sign In
+                </Button>
+                <a href={getLoginUrl()}>
+                  <Button size="sm" className="flex items-center gap-2">
+                    <UserPlus size={18} />
+                    Sign Up
+                  </Button>
+                </a>
               </div>
             )}
-
-            {/* About This Service */}
-            <Card className="p-6 sm:p-8 shadow-sm">
-              <h2 className="text-2xl font-bold mb-6">About This Service</h2>
-              <div className="prose prose-slate max-w-none">
-                <p className="text-slate-700 leading-relaxed whitespace-pre-wrap text-lg">
-                  {service.description}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 mt-8 pt-8 border-t border-slate-100">
-                <div>
-                  <p className="text-sm text-slate-500 mb-1">Category</p>
-                  <p className="font-semibold text-slate-900">
-                    {service.category}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-slate-500 mb-1">Service Type</p>
-                  <p className="font-semibold text-slate-900 capitalize">
-                    {service.priceType}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-slate-500 mb-1">Delivery Time</p>
-                  <p className="font-semibold text-slate-900">
-                    {service.deliveryTime}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-slate-500 mb-1">Status</p>
-                  <div className="flex items-center gap-1.5 font-semibold text-green-600">
-                    <CheckCircle2 className="w-4 h-4" />
-                    {service.isActive ? "Available" : "Unavailable"}
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            {/* Reviews Section */}
-            {reviews && reviews.length > 0 && (
-              <div className="pt-4">
-                <h2 className="text-2xl font-bold mb-6 flex items-center gap-2">
-                  Customer Reviews
-                  <Badge
-                    variant="secondary"
-                    className="ml-2 bg-slate-200 text-slate-700"
-                  >
-                    {reviews.length}
-                  </Badge>
-                </h2>
-                <div className="space-y-4">
-                  {reviews.map(review => (
-                    <Card
-                      key={String(review._id)}
-                      className="p-6 shadow-sm border-slate-200"
-                    >
-                      <div className="flex items-start justify-between mb-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 font-bold">
-                            {String(review.reviewerId).slice(-2).toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="font-medium text-slate-900 text-sm">
-                              Customer
-                            </p>
-                            <p className="text-xs text-slate-500">
-                              {formatDate(review.createdAt)}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1 bg-yellow-50 px-2 py-1 rounded-md border border-yellow-100">
-                          <Star className="w-3.5 h-3.5 fill-yellow-500 text-yellow-500" />
-                          <span className="font-bold text-yellow-700 text-sm">
-                            {review.rating}.0
-                          </span>
-                        </div>
-                      </div>
-                      {review.comment && (
-                        <p className="text-slate-700 leading-relaxed">
-                          "{review.comment}"
-                        </p>
-                      )}
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* ── Right Column: Pricing & Provider Sticky Card ── */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-24 space-y-6">
-              {/* Pricing Card */}
-              <Card className="p-6 shadow-md border-primary/20">
-                <div className="mb-6">
-                  <div className="flex justify-between items-start mb-2">
-                    <h3 className="font-bold text-slate-900 text-lg">
-                      Standard Rate
-                    </h3>
-                    <Badge
-                      variant="outline"
-                      className="bg-primary/5 text-primary border-primary/20"
-                    >
-                      {service.priceType}
-                    </Badge>
-                  </div>
-                  <div className="flex items-end gap-1 mb-4">
-                    <span className="text-4xl font-extrabold text-slate-900">
-                      <span className="text-xl text-slate-500 font-medium mr-1">
-                        PKR
-                      </span>
-                      {(service.price / 100).toFixed(0)}
-                    </span>
-                  </div>
-
-                  <div className="space-y-3 mb-6">
-                    <div className="flex items-center gap-2 text-slate-600 text-sm">
-                      <Clock className="w-4 h-4 text-slate-400" />
-                      <span>
-                        Delivery in <b>{service.deliveryTime}</b>
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-600 text-sm">
-                      <Banknote className="w-4 h-4 text-slate-400" />
-                      <span>Secure payments via QuettaGigs</span>
-                    </div>
-                  </div>
-
-                  {isAuthenticated ? (
-                    user?._id !== service.providerId ? (
-                      <Link href={`/chat/${service.providerId}`}>
-                        <Button className="w-full h-12 text-lg shadow-sm gap-2">
-                          <MessageCircle className="w-5 h-5" />
-                          Contact Provider
-                        </Button>
-                      </Link>
-                    ) : (
-                      <Link href={`/services/${service._id}/edit`}>
-                        <Button
-                          variant="outline"
-                          className="w-full h-12 text-lg"
-                        >
-                          Edit My Service
-                        </Button>
-                      </Link>
-                    )
-                  ) : (
-                    <a href={getLoginUrl()} className="block">
-                      <Button className="w-full h-12 text-lg shadow-sm gap-2">
-                        Sign in to Contact
-                      </Button>
-                    </a>
-                  )}
-                </div>
-              </Card>
-
-              {/* Provider Profile Snippet */}
-              {providerProfile && (
-                <Card className="p-6 shadow-sm border-slate-200">
-                  <h3 className="font-bold text-slate-900 mb-4">
-                    About the Provider
-                  </h3>
-
-                  <div className="flex flex-col items-center text-center mb-4">
-                    <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-3 relative">
-                      {providerProfile.profileImage ? (
-                        <img
-                          src={providerProfile.profileImage}
-                          alt="Provider"
-                          className="w-full h-full rounded-full object-cover border-2 border-white shadow-sm"
-                        />
-                      ) : (
-                        <span className="text-3xl">👤</span>
-                      )}
-                      <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
-                    </div>
-                    <p className="font-bold text-lg text-slate-900">
-                      Provider{" "}
-                      {service.providerId.toString().slice(-4).toUpperCase()}
-                    </p>
-
-                    {providerProfile.location && (
-                      <div className="flex items-center gap-1 text-slate-500 text-sm mt-1">
-                        <MapPin className="w-3.5 h-3.5" />
-                        {providerProfile.location}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 mb-4 text-center divide-x divide-slate-100 border-y border-slate-100 py-3">
-                    <div>
-                      <p className="text-xs text-slate-500 mb-1">Rating</p>
-                      <p className="font-bold text-slate-900 flex items-center justify-center gap-1">
-                        <Star className="w-3.5 h-3.5 fill-yellow-500 text-yellow-500" />
-                        {avgRating}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-500 mb-1">
-                        Completed Jobs
-                      </p>
-                      <p className="font-bold text-slate-900">
-                        {providerProfile.totalJobs || 0}
-                      </p>
-                    </div>
-                  </div>
-
-                  {providerProfile.bio && (
-                    <p className="text-sm text-slate-600 line-clamp-3 mb-4 text-center italic">
-                      "{providerProfile.bio}"
-                    </p>
-                  )}
-
-                  <Link href={`/profile/${service.providerId}`}>
-                    <Button
-                      variant="outline"
-                      className="w-full text-slate-700 bg-slate-50 hover:bg-slate-100"
-                    >
-                      View Full Profile
-                    </Button>
-                  </Link>
-                </Card>
-              )}
-            </div>
           </div>
         </div>
       </div>
+
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        {/* Page Title */}
+        <div className="mb-8 flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold mb-2 flex items-center gap-3 text-foreground">
+              <Search size={32} className="text-primary" />
+              Explore Services
+            </h1>
+            <p className="text-muted-foreground">
+              Find the best local professionals in Quetta for any task
+            </p>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="bg-card border border-border rounded-xl p-6 mb-8 shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="relative">
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                size={20}
+              />
+              <Input
+                placeholder="Search for services (e.g. 'electrician')..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="pl-10 bg-background"
+              />
+            </div>
+
+            <Select
+              value={selectedCategory}
+              onValueChange={setSelectedCategory}
+            >
+              <SelectTrigger className="bg-background">
+                <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {CATEGORIES.map(category => (
+                  <SelectItem key={category.value} value={category.value}>
+                    {category.icon} {category.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {(selectedCategory || searchTerm) && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSelectedCategory("");
+                  setSearchTerm("");
+                }}
+                className="flex items-center justify-center gap-2 border-border hover:bg-accent"
+              >
+                <X size={18} />
+                Clear Filters
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Services Grid */}
+        {isLoading ? (
+          <div className="flex justify-center items-center min-h-96">
+            <Loader2 className="animate-spin text-primary" size={40} />
+          </div>
+        ) : filteredServices.length === 0 ? (
+          <Card className="p-12 text-center border-border bg-card shadow-sm">
+            <Search
+              size={48}
+              className="mx-auto text-muted-foreground mb-4 opacity-50"
+            />
+            <h3 className="text-xl font-semibold mb-2 text-foreground">
+              No services found
+            </h3>
+            <p className="text-muted-foreground mb-6">
+              Try adjusting your search or selecting a different category
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSelectedCategory("");
+                setSearchTerm("");
+              }}
+              className="border-border"
+            >
+              Clear Filters
+            </Button>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredServices.map((service: any) => (
+              <div key={service._id} onClick={handleServiceClick}>
+                <Link href={isAuthenticated ? `/services/${service._id}` : "#"}>
+                  <Card className="group overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1 cursor-pointer h-full flex flex-col border-border bg-card shadow-sm">
+                    {/* Service Image Area */}
+                    <div className="relative h-48 w-full overflow-hidden bg-muted">
+                      {service.imageUrl ? (
+                        <img
+                          src={service.imageUrl}
+                          alt={service.title}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-blue-600/10">
+                          <Wrench
+                            size={48}
+                            className="text-primary opacity-60"
+                          />
+                        </div>
+                      )}
+                      <Badge className="absolute top-3 right-3 bg-background/90 text-foreground backdrop-blur-sm border-border shadow-sm">
+                        {service.category}
+                      </Badge>
+                    </div>
+
+                    {/* Service Info */}
+                    <div className="p-5 flex-1 flex flex-col">
+                      <div className="flex items-start justify-between mb-2">
+                        <h3 className="font-bold text-lg leading-tight group-hover:text-primary transition-colors text-foreground">
+                          {service.title}
+                        </h3>
+                      </div>
+
+                      <p className="text-muted-foreground text-sm mb-4 line-clamp-2 flex-1">
+                        {service.description}
+                      </p>
+
+                      <div className="mb-4 pb-4 border-t border-border pt-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1">
+                            <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                            <span className="text-sm font-bold text-foreground">
+                              4.8
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              (12)
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 text-primary font-bold">
+                            <Banknote size={16} />
+                            <span>PKR {(service.price / 100).toFixed(0)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-muted-foreground mb-4">
+                        <div className="flex items-center gap-1">
+                          <Clock size={14} />
+                          <span>{service.deliveryTime || "3-5"} days</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <User size={14} />
+                          <span>Pro Provider</span>
+                        </div>
+                      </div>
+
+                      <Button
+                        className="w-full mt-auto group-hover:bg-primary transition-all"
+                        size="sm"
+                      >
+                        {isAuthenticated ? (
+                          <>
+                            View Details
+                            <ChevronRight size={16} className="ml-1" />
+                          </>
+                        ) : (
+                          <>
+                            Sign In to View
+                            <LogIn size={16} className="ml-1" />
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </Card>
+                </Link>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Auth Prompt Modal */}
+      {showAuthPrompt && !isAuthenticated && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+          <Card className="w-full max-w-md p-8 shadow-2xl border-border bg-card animate-in fade-in zoom-in duration-200">
+            <div className="text-center space-y-4">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-2">
+                <LogIn className="text-primary w-8 h-8" />
+              </div>
+              <h2 className="text-2xl font-bold text-foreground">
+                Sign In Required
+              </h2>
+              <p className="text-muted-foreground leading-relaxed">
+                To view full service details, check provider portfolios, and
+                start a conversation, please sign in to your account.
+              </p>
+              <div className="flex flex-col gap-3 pt-4">
+                <a href={getLoginUrl()} className="w-full">
+                  <Button className="w-full flex items-center justify-center gap-2 py-6 text-lg">
+                    Sign In / Sign Up
+                  </Button>
+                </a>
+                <Button
+                  variant="ghost"
+                  onClick={() => setShowAuthPrompt(false)}
+                  className="w-full text-muted-foreground"
+                >
+                  Continue Browsing
+                </Button>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

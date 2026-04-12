@@ -64,7 +64,11 @@ export default function Home() {
 
   const handlePostJob = (text: string) => {
     if (isAuthenticated) {
-      window.location.href = `/customer-dashboard?jobText=${encodeURIComponent(text)}`;
+      if (user?.role === "admin") {
+        window.location.href = "/admin";
+      } else {
+        window.location.href = `/customer-dashboard?jobText=${encodeURIComponent(text)}`;
+      }
     } else {
       openSignUp();
     }
@@ -165,9 +169,11 @@ export default function Home() {
             {isAuthenticated ? (
               <Link
                 href={
-                  user?.userRole === "provider"
-                    ? "/provider-dashboard"
-                    : "/customer-dashboard"
+                  user?.role === "admin"
+                    ? "/admin"
+                    : user?.userRole === "provider"
+                      ? "/provider-dashboard"
+                      : "/customer-dashboard"
                 }
               >
                 <Button size="sm" className="flex items-center gap-2">

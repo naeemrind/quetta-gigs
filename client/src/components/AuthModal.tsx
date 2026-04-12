@@ -37,40 +37,45 @@ export default function AuthModal({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSuccess = (userRole: string) => {
+  // Updated redirect logic to handle Admin role
+  const handleSuccess = (user: { userRole: string; role: string }) => {
     onOpenChange(false);
+
     if (onSuccess) {
-      onSuccess(userRole);
+      onSuccess(user.userRole);
     } else {
-      // Default redirect based on role
+      // 1. Priority check: Is this an admin?
+      if (user.role === "admin") {
+        window.location.href = "/admin";
+        return;
+      }
+      // 2. Otherwise, redirect based on userRole
       window.location.href =
-        userRole === "customer" ? "/customer-dashboard" : "/provider-dashboard";
+        user.userRole === "customer"
+          ? "/customer-dashboard"
+          : "/provider-dashboard";
     }
   };
 
   const loginEmail = trpc.auth.loginEmail.useMutation({
-    onSuccess: data => handleSuccess(data.user.userRole),
+    onSuccess: data => handleSuccess(data.user),
     onError: err => toast.error(err.message),
   });
 
   const registerEmail = trpc.auth.registerEmail.useMutation({
     onSuccess: data => {
-      // Email signup no longer logs the user in immediately.
-      // It returns a success message asking them to verify their email.
       toast.success(
         data.message ||
           "Registration successful! Please check your email to verify your account."
       );
-      // Switch back to the signin tab
       setTab("signin");
-      // Clear password but keep email
       setPassword("");
     },
     onError: err => toast.error(err.message),
   });
 
   const loginGoogle = trpc.auth.loginGoogle.useMutation({
-    onSuccess: data => handleSuccess(data.user.userRole),
+    onSuccess: data => handleSuccess(data.user),
     onError: err => toast.error(err.message),
   });
 

@@ -6,6 +6,14 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
   Loader2,
   Trash2,
   ShieldCheck,
@@ -15,29 +23,132 @@ import {
   Flag,
   Ban,
   CheckCircle,
+  LogOut,
+  Settings,
+  Home,
+  User,
+  ChevronDown,
+  Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
-  const [, navigate] = useLocation();
+  const { user, logout } = useAuth();
+  const [, setLocation] = useLocation();
 
   if (user && user.role !== "admin") {
-    navigate("/");
+    setLocation("/");
     return null;
   }
 
+  const userInitials = user?.name
+    ? user.name
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : "AD";
+
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background text-foreground">
+      {/* ── Top Navigation Bar ─────────────────────────────── */}
+      <header className="bg-card border-b border-border sticky top-0 z-50 shadow-sm">
+        <div className="container mx-auto max-w-6xl px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-6">
+            <Link href="/">
+              <a className="flex items-center gap-2 font-bold text-lg text-primary hover:opacity-80 transition-opacity">
+                <Wrench size={20} />
+                QuettaGigs
+              </a>
+            </Link>
+            <nav className="hidden md:flex items-center gap-1">
+              <Link href="/">
+                <a className="flex items-center gap-1.5 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent rounded-md transition-colors">
+                  <Home size={15} />
+                  Home
+                </a>
+              </Link>
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex items-center gap-2 rounded-full pl-1 pr-2 py-1 hover:bg-accent transition-colors border border-transparent hover:border-border">
+                  <Avatar className="w-8 h-8 border">
+                    <AvatarFallback className="text-xs bg-primary text-primary-foreground">
+                      {userInitials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="hidden sm:flex flex-col items-start text-left">
+                    <span className="text-sm font-medium leading-none text-foreground">
+                      {user?.name || "Admin"}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+                      Administrator
+                    </span>
+                  </div>
+                  <ChevronDown size={14} className="text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <div className="px-3 py-2">
+                  <p className="text-sm font-semibold text-foreground truncate">
+                    {user?.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {user?.email}
+                  </p>
+                </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/profile-settings">
+                    <a className="flex items-center gap-2 w-full cursor-pointer">
+                      <Settings size={14} />
+                      Profile Settings
+                    </a>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/">
+                    <a className="flex items-center gap-2 w-full cursor-pointer">
+                      <Home size={14} />
+                      Go to Home
+                    </a>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={logout}
+                  className="cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
+                >
+                  <LogOut size={14} className="mr-2" />
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
+      </header>
+
+      {/* ── Main Content ────────────────────────────────────── */}
       <div className="container mx-auto max-w-6xl py-8 px-4">
-        <div className="mb-8 flex items-center gap-3">
-          <ShieldCheck className="w-8 h-8 text-orange-500" />
-          <div>
-            <h1 className="text-3xl font-bold">Admin Panel</h1>
-            <p className="text-gray-600">
-              Manage users, jobs, reviews, and messages
-            </p>
+        <div className="mb-8 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <ShieldCheck className="w-8 h-8 text-primary" />
+            <div>
+              <h1 className="text-3xl font-bold text-foreground">
+                Admin Panel
+              </h1>
+              <p className="text-muted-foreground">
+                Central management for QuettaGigs platform
+              </p>
+            </div>
           </div>
         </div>
 
@@ -85,10 +196,14 @@ function UsersTab() {
       {(users || []).map(u => (
         <Card
           key={String(u._id)}
-          className={`p-4 flex items-center justify-between gap-4 ${u.role === "banned" ? "bg-red-50/50" : ""}`}
+          className={`p-4 flex items-center justify-between gap-4 border-border shadow-sm ${
+            u.role === "banned"
+              ? "bg-destructive/5 border-destructive/20"
+              : "bg-card"
+          }`}
         >
           <div className="flex-1 min-w-0">
-            <p className="font-semibold truncate flex items-center gap-2">
+            <p className="font-semibold truncate flex items-center gap-2 text-foreground">
               {u.name || "—"}
               {u.role === "banned" && (
                 <Badge variant="destructive" className="text-xs">
@@ -96,7 +211,7 @@ function UsersTab() {
                 </Badge>
               )}
             </p>
-            <p className="text-sm text-gray-500 truncate">
+            <p className="text-sm text-muted-foreground truncate">
               {u.email || u.openId} •{" "}
               <span className="capitalize">{u.userRole}</span>
             </p>
@@ -113,7 +228,7 @@ function UsersTab() {
               <Button
                 size="sm"
                 variant="outline"
-                className="text-green-700 border-green-300 hover:bg-green-50"
+                className="text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
                 onClick={() =>
                   setRoleMutation.mutate({
                     userId: String(u._id),
@@ -129,7 +244,7 @@ function UsersTab() {
               <Button
                 size="sm"
                 variant="outline"
-                className="text-gray-600 hover:bg-gray-100"
+                className="text-muted-foreground hover:bg-accent hover:text-foreground"
                 onClick={() =>
                   setRoleMutation.mutate({
                     userId: String(u._id),
@@ -148,7 +263,7 @@ function UsersTab() {
               <Button
                 size="sm"
                 variant="outline"
-                className="text-green-600 border-green-200 hover:bg-green-50"
+                className="text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/10"
                 onClick={() =>
                   setRoleMutation.mutate({
                     userId: String(u._id),
@@ -165,7 +280,7 @@ function UsersTab() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="text-red-600 border-red-200 hover:bg-red-50"
+                  className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
                   onClick={() =>
                     setRoleMutation.mutate({
                       userId: String(u._id),
@@ -205,11 +320,16 @@ function JobsTab() {
   return (
     <div className="space-y-3">
       {(jobs || []).map(job => (
-        <Card key={String(job._id)} className="p-4">
+        <Card
+          key={String(job._id)}
+          className="p-4 border-border bg-card shadow-sm"
+        >
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
-              <p className="font-semibold truncate">{job.title}</p>
-              <p className="text-sm text-gray-500 line-clamp-1">
+              <p className="font-semibold truncate text-foreground">
+                {job.title}
+              </p>
+              <p className="text-sm text-muted-foreground line-clamp-1">
                 {job.description}
               </p>
               <div className="flex gap-2 mt-2">
@@ -219,8 +339,8 @@ function JobsTab() {
                 </Badge>
                 {job.images && job.images.length > 0 && (
                   <Badge
-                    variant="secondary"
-                    className="bg-blue-50 text-blue-700"
+                    variant="outline"
+                    className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20"
                   >
                     {job.images.length} Image(s)
                   </Badge>
@@ -230,7 +350,7 @@ function JobsTab() {
             <div className="flex-shrink-0">
               {confirmId === String(job._id) ? (
                 <div className="flex gap-2 items-center">
-                  <p className="text-xs text-red-600 flex items-center gap-1">
+                  <p className="text-xs text-destructive flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" />
                     Sure?
                   </p>
@@ -260,7 +380,7 @@ function JobsTab() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="text-red-600 border-red-200 hover:bg-red-50"
+                  className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => setConfirmId(String(job._id))}
                 >
                   <Trash2 className="w-4 h-4 mr-1" />
@@ -298,25 +418,28 @@ function ReviewsTab() {
   return (
     <div className="space-y-3">
       {(reviews || []).map(review => (
-        <Card key={String(review._id)} className="p-4">
+        <Card
+          key={String(review._id)}
+          className="p-4 border-border bg-card shadow-sm"
+        >
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-yellow-500 font-semibold">
                   {"★".repeat(review.rating)}
                 </span>
-                <span className="text-gray-400 text-sm">
+                <span className="text-muted-foreground text-sm">
                   Job #{String(review.jobId).slice(-6).toUpperCase()}
                 </span>
               </div>
-              <p className="text-sm text-gray-700 line-clamp-2">
+              <p className="text-sm text-foreground line-clamp-2">
                 {review.comment || "No comment provided."}
               </p>
             </div>
             <div className="flex-shrink-0">
               {confirmId === String(review._id) ? (
                 <div className="flex gap-2 items-center">
-                  <p className="text-xs text-red-600 flex items-center gap-1">
+                  <p className="text-xs text-destructive flex items-center gap-1">
                     <AlertTriangle className="w-3 h-3" />
                     Sure?
                   </p>
@@ -346,7 +469,7 @@ function ReviewsTab() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="text-red-600 border-red-200 hover:bg-red-50"
+                  className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => setConfirmId(String(review._id))}
                 >
                   <Trash2 className="w-4 h-4 mr-1" />
@@ -403,19 +526,23 @@ function MessagesTab() {
       {(messages || []).map(msg => (
         <Card
           key={String(msg._id)}
-          className={`p-4 border-l-4 ${msg.isFlagged ? "border-l-red-500 bg-red-50/30" : "border-l-transparent"}`}
+          className={`p-4 border-l-4 shadow-sm ${
+            msg.isFlagged
+              ? "border-l-destructive bg-destructive/5 border-y-border border-r-border"
+              : "border-l-transparent bg-card border-border"
+          }`}
         >
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-2 text-xs text-gray-500">
-                <span className="font-semibold text-gray-700">
+              <div className="flex flex-wrap items-center gap-2 mb-2 text-xs text-muted-foreground">
+                <span className="font-semibold text-foreground">
                   Sender: {String(msg.senderId).slice(-6)}
                 </span>
                 <span>→</span>
-                <span className="font-semibold text-gray-700">
+                <span className="font-semibold text-foreground">
                   Receiver: {String(msg.receiverId).slice(-6)}
                 </span>
-                <span>•</span>
+                <span className="hidden sm:inline">•</span>
                 <span>{formatDate(msg.createdAt)}</span>
                 {msg.isFlagged && (
                   <Badge
@@ -426,7 +553,7 @@ function MessagesTab() {
                   </Badge>
                 )}
               </div>
-              <p className="text-sm text-gray-800 break-words whitespace-pre-wrap">
+              <p className="text-sm text-foreground break-words whitespace-pre-wrap">
                 {msg.message}
               </p>
             </div>
@@ -436,7 +563,7 @@ function MessagesTab() {
                 variant={msg.isFlagged ? "default" : "outline"}
                 className={
                   !msg.isFlagged
-                    ? "text-orange-600 border-orange-200 hover:bg-orange-50"
+                    ? "text-primary border-primary/30 hover:bg-primary/10 hover:text-primary"
                     : ""
                 }
                 onClick={() =>
@@ -475,7 +602,7 @@ function MessagesTab() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="text-red-600 border-red-200 hover:bg-red-50"
+                  className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
                   onClick={() => setConfirmId(String(msg._id))}
                 >
                   <Trash2 className="w-4 h-4 mr-1" />
@@ -496,16 +623,16 @@ function MessagesTab() {
 function Spinner() {
   return (
     <div className="flex justify-center py-12">
-      <Loader2 className="animate-spin w-8 h-8 text-orange-500" />
+      <Loader2 className="animate-spin w-8 h-8 text-primary" />
     </div>
   );
 }
 
 function Empty({ text }: { text: string }) {
   return (
-    <Card className="p-8 text-center flex flex-col items-center justify-center border-dashed">
-      <MessageSquare className="w-12 h-12 text-gray-300 mb-3" />
-      <p className="text-gray-500 font-medium">{text}</p>
+    <Card className="p-8 text-center flex flex-col items-center justify-center border-dashed border-border bg-muted/30">
+      <MessageSquare className="w-12 h-12 text-muted-foreground/50 mb-3" />
+      <p className="text-muted-foreground font-medium">{text}</p>
     </Card>
   );
 }
