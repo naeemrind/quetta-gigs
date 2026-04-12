@@ -1,3 +1,4 @@
+// server/routers.ts
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import {
@@ -45,6 +46,11 @@ import {
   updatePayment,
   getNotificationPreferences,
   createOrUpdateNotificationPreferences,
+  createNotification,
+  getUserNotifications,
+  getUnreadNotificationsCount,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
 } from "./db";
 import {
   notifyJobPosted,
@@ -76,6 +82,34 @@ async function sendNotificationIfEnabled(
     console.warn("[Notification] Failed to send:", err);
   }
 }
+
+// ────────────────────────────────────────────────────────────
+// NOTIFICATIONS ROUTER
+// ────────────────────────────────────────────────────────────
+
+const notificationsRouter = router({
+  list: protectedProcedure.query(async ({ ctx }) => {
+    if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
+    return getUserNotifications(String(ctx.user._id));
+  }),
+
+  unreadCount: protectedProcedure.query(async ({ ctx }) => {
+    if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
+    return getUnreadNotificationsCount(String(ctx.user._id));
+  }),
+
+  markAsRead: protectedProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
+      return markNotificationAsRead(input.id);
+    }),
+
+  markAllAsRead: protectedProcedure.mutation(async ({ ctx }) => {
+    if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
+    return markAllNotificationsAsRead(String(ctx.user._id));
+  }),
+});
 
 // ────────────────────────────────────────────────────────────
 // JOBS ROUTER
@@ -224,14 +258,22 @@ const jobsRouter = router({
         status: "pending",
       });
 
-      // Send real-time Socket.io Notification to Customer
+      // 1. Create Notification in DB
+      const notification = await createNotification({
+        userId: job.customerId,
+        type: "new_application",
+        title: "New Application Received",
+        message: `${ctx.user.name || "A provider"} applied to "${job.title}"`,
+        jobId: job._id,
+        senderId: ctx.user._id,
+      });
+
+      // 2. Send real-time Socket.io Notification
       if (io && job.customerId) {
-        io.to(`user:${job.customerId.toString()}`).emit("notification", {
-          type: "new_application",
-          jobId: job._id,
-          title: "New Application Received",
-          message: `${ctx.user.name || "A provider"} applied to "${job.title}"`,
-        });
+        io.to(`user:${job.customerId.toString()}`).emit(
+          "notification",
+          notification
+        );
       }
 
       sendNotificationIfEnabled(job.customerId.toString(), phone =>
@@ -269,20 +311,25 @@ const jobsRouter = router({
         hiredProviderId: acceptedApp?.providerId,
       });
 
-      // Send real-time Socket.io Notification to Provider
-      if (io && acceptedApp?.providerId) {
-        io.to(`user:${acceptedApp.providerId.toString()}`).emit(
-          "notification",
-          {
-            type: "application_accepted",
-            jobId: job._id,
-            title: "Application Accepted!",
-            message: `${ctx.user.name || "A customer"} hired you for "${job.title}"`,
-          }
-        );
-      }
-
       if (acceptedApp?.providerId) {
+        // 1. Create Notification in DB
+        const notification = await createNotification({
+          userId: acceptedApp.providerId,
+          type: "application_accepted",
+          title: "Application Accepted!",
+          message: `${ctx.user.name || "A customer"} hired you for "${job.title}"`,
+          jobId: job._id,
+          senderId: ctx.user._id,
+        });
+
+        // 2. Send real-time Socket.io Notification
+        if (io) {
+          io.to(`user:${acceptedApp.providerId.toString()}`).emit(
+            "notification",
+            notification
+          );
+        }
+
         sendNotificationIfEnabled(acceptedApp.providerId.toString(), phone =>
           notifyJobAccepted(phone, job.title, ctx.user!.name || "Customer")
         );
@@ -303,6 +350,24 @@ const jobsRouter = router({
       const updated = await updateJob(input.id, { status: "completed" });
 
       if (job.hiredProviderId) {
+        // 1. Create Notification in DB
+        const notification = await createNotification({
+          userId: job.hiredProviderId,
+          type: "job_completed",
+          title: "Job Completed",
+          message: `The job "${job.title}" has been marked as completed by the customer.`,
+          jobId: job._id,
+          senderId: ctx.user._id,
+        });
+
+        // 2. Send real-time Socket.io Notification
+        if (io) {
+          io.to(`user:${job.hiredProviderId.toString()}`).emit(
+            "notification",
+            notification
+          );
+        }
+
         sendNotificationIfEnabled(job.hiredProviderId.toString(), phone =>
           notifyJobCompleted(phone, job.title)
         );
@@ -477,6 +542,21 @@ const reviewsRouter = router({
         comment: input.comment,
       });
 
+      // 1. Create Notification in DB
+      const notification = await createNotification({
+        userId: input.providerId,
+        type: "new_review",
+        title: "New Review Received",
+        message: `You received a ${input.rating}-star review for "${job.title}"`,
+        jobId: job._id,
+        senderId: ctx.user._id,
+      });
+
+      // 2. Send real-time Socket.io Notification
+      if (io) {
+        io.to(`user:${input.providerId}`).emit("notification", notification);
+      }
+
       sendNotificationIfEnabled(input.providerId, phone =>
         notifyReviewReceived(phone, input.rating, job.title)
       );
@@ -517,6 +597,17 @@ const messagesRouter = router({
 
       if (io && newMessage) {
         io.to(`user:${input.receiverId}`).emit("new_message", newMessage);
+
+        // Let's also create a standard notification so the bell lights up
+        const notification = await createNotification({
+          userId: input.receiverId,
+          type: "new_message",
+          title: "New Message",
+          message: `You received a new message from ${ctx.user.name || "someone"}.`,
+          senderId: ctx.user._id,
+          jobId: input.jobId,
+        });
+        io.to(`user:${input.receiverId}`).emit("notification", notification);
       }
 
       return newMessage;
@@ -728,6 +819,21 @@ const paymentsRouter = router({
         stripePaymentIntentId: mockStripeId,
       });
 
+      // 1. Create Notification in DB
+      const notification = await createNotification({
+        userId: input.providerId,
+        type: "payment_received",
+        title: "Payment Received",
+        message: `You received a payment of PKR ${(input.amount / 100).toFixed(0)} for "${job.title}"`,
+        jobId: job._id,
+        senderId: ctx.user._id,
+      });
+
+      // 2. Send real-time Socket.io Notification
+      if (io) {
+        io.to(`user:${input.providerId}`).emit("notification", notification);
+      }
+
       sendNotificationIfEnabled(input.providerId, phone =>
         notifyPaymentReceived(phone, input.amount / 100, job.title)
       );
@@ -865,6 +971,7 @@ export const appRouter = router({
   payments: paymentsRouter,
   notificationPreferences: notificationPreferencesRouter,
   admin: adminRouter,
+  notifications: notificationsRouter,
 });
 
 export type AppRouter = typeof appRouter;

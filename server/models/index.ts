@@ -1,3 +1,4 @@
+// server/models/index.ts
 import mongoose, { Schema, Document } from "mongoose";
 
 // User Model
@@ -408,4 +409,37 @@ const ProviderTemplateSchema = new Schema<IProviderTemplate>(
 export const ProviderTemplate = mongoose.model<IProviderTemplate>(
   "ProviderTemplate",
   ProviderTemplateSchema
+);
+
+// ────────────────────────────────────────────────────────────
+// Notification Model (NEW)
+// ────────────────────────────────────────────────────────────
+export interface INotification extends Document {
+  userId: mongoose.Types.ObjectId; // recipient
+  type: string;
+  title: string;
+  message: string;
+  jobId?: mongoose.Types.ObjectId;
+  senderId?: mongoose.Types.ObjectId;
+  isRead: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const NotificationSchema = new Schema<INotification>(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    type: { type: String, required: true },
+    title: { type: String, required: true },
+    message: { type: String, required: true },
+    jobId: { type: Schema.Types.ObjectId, ref: "Job" },
+    senderId: { type: Schema.Types.ObjectId, ref: "User" },
+    isRead: { type: Boolean, default: false },
+  },
+  { timestamps: true }
+);
+
+export const Notification = mongoose.model<INotification>(
+  "Notification",
+  NotificationSchema
 );

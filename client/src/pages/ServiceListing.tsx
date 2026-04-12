@@ -1,3 +1,4 @@
+// client/src/pages/ServiceListing.tsx
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,9 +11,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { trpc } from "@/lib/trpc";
 import { CATEGORIES } from "@shared/constants";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import {
@@ -27,11 +36,16 @@ import {
   LogIn,
   UserPlus,
   User,
+  LogOut,
+  ChevronDown,
+  Briefcase,
 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import NotificationBell from "@/components/NotificationBell";
 
 export default function ServiceListing() {
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
+  const [, setLocation] = useLocation();
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
@@ -55,6 +69,20 @@ export default function ServiceListing() {
     }
   };
 
+  const handleLogout = async () => {
+    await logout();
+    setLocation("/");
+  };
+
+  const userInitials = user?.name
+    ? user.name
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : "U";
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -66,25 +94,91 @@ export default function ServiceListing() {
               QuettaGigs
             </h1>
           </Link>
+
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            {!isAuthenticated && (
+
+            {!isAuthenticated ? (
               <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setShowAuthPrompt(true)}
-                  className="flex items-center gap-2"
-                >
-                  <LogIn size={18} />
-                  Sign In
-                </Button>
+                <a href={getLoginUrl()}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="flex items-center gap-2"
+                  >
+                    <LogIn size={18} />
+                    Sign In
+                  </Button>
+                </a>
                 <a href={getLoginUrl()}>
                   <Button size="sm" className="flex items-center gap-2">
                     <UserPlus size={18} />
                     Sign Up
                   </Button>
                 </a>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3">
+                <NotificationBell />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="flex items-center gap-2 rounded-full pl-1 pr-2 py-1 hover:bg-accent transition-colors border border-transparent hover:border-border">
+                      <Avatar className="w-8 h-8">
+                        {user?.profileImage && (
+                          <AvatarImage
+                            src={user.profileImage}
+                            alt={user.name || "User"}
+                          />
+                        )}
+                        <AvatarFallback className="text-xs bg-primary text-primary-foreground">
+                          {userInitials}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="hidden sm:block text-sm font-medium max-w-[120px] truncate text-foreground">
+                        {user?.name || "Account"}
+                      </span>
+                      <ChevronDown
+                        size={14}
+                        className="text-muted-foreground"
+                      />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <div className="px-3 py-2">
+                      <p className="text-sm font-medium truncate text-foreground">
+                        {user?.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {user?.email}
+                      </p>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link
+                        href={
+                          user?.role === "admin"
+                            ? "/admin"
+                            : (user as any)?.userRole === "provider"
+                              ? "/provider-dashboard"
+                              : "/customer-dashboard"
+                        }
+                      >
+                        <a className="flex items-center gap-2 w-full cursor-pointer">
+                          <Briefcase size={14} />
+                          My Dashboard
+                        </a>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={handleLogout}
+                      className="cursor-pointer text-destructive focus:text-destructive"
+                    >
+                      <LogOut size={14} className="mr-2" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             )}
           </div>
@@ -96,7 +190,7 @@ export default function ServiceListing() {
         {/* Page Title */}
         <div className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-2 flex items-center gap-3 text-slate-900 dark:text-slate-100">
+            <h1 className="text-3xl font-bold mb-2 flex items-center gap-3 text-foreground">
               <Search size={32} className="text-primary" />
               Explore Services
             </h1>
@@ -202,7 +296,7 @@ export default function ServiceListing() {
                           />
                         </div>
                       )}
-                      <Badge className="absolute top-3 right-3 bg-white/90 text-slate-900 backdrop-blur-sm border-none shadow-sm">
+                      <Badge className="absolute top-3 right-3 bg-background/90 text-foreground backdrop-blur-sm border-none shadow-sm">
                         {service.category}
                       </Badge>
                     </div>

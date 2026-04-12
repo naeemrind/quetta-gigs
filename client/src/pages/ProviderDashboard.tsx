@@ -1,3 +1,4 @@
+// client/src/pages/ProviderDashboard.tsx
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -58,6 +59,7 @@ import { toast } from "sonner";
 import ProviderOnboarding from "@/components/ProviderOnboarding";
 import ImageUpload from "@/components/ui/ImageUpload";
 import ThemeToggle from "@/components/ThemeToggle";
+import NotificationBell from "@/components/NotificationBell";
 
 export default function ProviderDashboard() {
   const { user, logout } = useAuth();
@@ -291,6 +293,7 @@ export default function ProviderDashboard() {
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
+            <NotificationBell />
 
             <Button
               size="sm"

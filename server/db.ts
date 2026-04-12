@@ -1,3 +1,4 @@
+// server/db.ts
 import { ENV } from "./_core/env";
 import {
   User,
@@ -13,6 +14,7 @@ import {
   JobPhoto,
   Payment,
   NotificationPreferences,
+  Notification,
 } from "./models";
 
 const leanOpts = { virtuals: true };
@@ -187,7 +189,7 @@ export async function getProviderReviews(providerId: string) {
 }
 
 // ────────────────────────────────────────────────────────────
-// MESSAGE QUERIES (fixed field names)
+// MESSAGE QUERIES
 // ────────────────────────────────────────────────────────────
 
 export async function createMessage(data: any) {
@@ -302,4 +304,43 @@ export async function createOrUpdateNotificationPreferences(data: any) {
     { upsert: true, new: true }
   ).exec();
   return doc ? doc.toObject(leanOpts) : null;
+}
+
+// ────────────────────────────────────────────────────────────
+// NOTIFICATION QUERIES (NEW)
+// ────────────────────────────────────────────────────────────
+
+export async function createNotification(data: any) {
+  const doc = await Notification.create(data);
+  return doc.toObject(leanOpts);
+}
+
+export async function getUserNotifications(userId: string, limit = 50) {
+  return Notification.find({ userId })
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .lean(leanOpts)
+    .exec();
+}
+
+export async function getUnreadNotificationsCount(userId: string) {
+  return Notification.countDocuments({ userId, isRead: false }).exec();
+}
+
+export async function markNotificationAsRead(notificationId: string) {
+  return Notification.findByIdAndUpdate(
+    notificationId,
+    { isRead: true },
+    { new: true }
+  )
+    .lean(leanOpts)
+    .exec();
+}
+
+export async function markAllNotificationsAsRead(userId: string) {
+  await Notification.updateMany(
+    { userId, isRead: false },
+    { $set: { isRead: true } }
+  ).exec();
+  return true;
 }

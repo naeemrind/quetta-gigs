@@ -1,4 +1,5 @@
-import { useState } from "react";
+// client/src/pages/AdminDashboard.tsx
+import { useState, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
@@ -35,12 +36,28 @@ import { useLocation, Link } from "wouter";
 import ThemeToggle from "@/components/ThemeToggle";
 
 export default function AdminDashboard() {
-  const { user, logout } = useAuth();
+  const { user, logout, loading } = useAuth();
   const [, setLocation] = useLocation();
 
-  if (user && user.role !== "admin") {
+  // Ensure redirect happens correctly if user logs out or is not an admin
+  useEffect(() => {
+    if (!loading && (!user || user.role !== "admin")) {
+      setLocation("/");
+    }
+  }, [user, loading, setLocation]);
+
+  const handleLogout = async () => {
+    await logout();
     setLocation("/");
-    return null;
+  };
+
+  // Show a loader while authentication state is being resolved
+  if (loading || !user || user.role !== "admin") {
+    return (
+      <div className="flex justify-center items-center min-h-screen bg-background">
+        <Loader2 className="animate-spin w-10 h-10 text-primary" />
+      </div>
+    );
   }
 
   const userInitials = user?.name
@@ -124,7 +141,7 @@ export default function AdminDashboard() {
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  onClick={logout}
+                  onClick={handleLogout}
                   className="cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10"
                 >
                   <LogOut size={14} className="mr-2" />

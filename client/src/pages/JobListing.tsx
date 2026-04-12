@@ -1,3 +1,4 @@
+// client/src/pages/JobListing.tsx
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,9 +11,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { trpc } from "@/lib/trpc";
 import { CATEGORIES, JOB_STATUSES } from "@shared/constants";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import {
   Loader2,
   MapPin,
@@ -28,13 +37,19 @@ import {
   ChevronRight,
   LogIn,
   UserPlus,
+  LogOut,
+  ChevronDown,
+  Settings,
+  Home,
 } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import ThemeToggle from "@/components/ThemeToggle";
+import NotificationBell from "@/components/NotificationBell";
 import { getLoginUrl } from "@/const";
 
 export default function JobListing() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, logout } = useAuth();
+  const [, setLocation] = useLocation();
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [selectedStatus, setSelectedStatus] = useState<string>("");
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -74,6 +89,20 @@ export default function JobListing() {
     });
   };
 
+  const handleLogout = async () => {
+    await logout();
+    setLocation("/");
+  };
+
+  const userInitials = user?.name
+    ? user.name
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : "U";
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Header */}
@@ -87,7 +116,7 @@ export default function JobListing() {
           </Link>
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            {!isAuthenticated && (
+            {!isAuthenticated ? (
               <div className="flex items-center gap-2">
                 <a href={getLoginUrl()}>
                   <Button
@@ -105,6 +134,94 @@ export default function JobListing() {
                     Sign Up
                   </Button>
                 </a>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3">
+                <NotificationBell />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="flex items-center gap-2 rounded-full pl-1 pr-2 py-1 hover:bg-accent transition-colors border border-transparent hover:border-border">
+                      <Avatar className="w-8 h-8">
+                        {user?.profileImage && (
+                          <AvatarImage
+                            src={user.profileImage}
+                            alt={user.name || "User"}
+                          />
+                        )}
+                        <AvatarFallback className="text-xs bg-primary text-primary-foreground">
+                          {userInitials}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="hidden sm:block text-sm font-medium max-w-[120px] truncate text-foreground">
+                        {user?.name || "Account"}
+                      </span>
+                      <ChevronDown
+                        size={14}
+                        className="text-muted-foreground"
+                      />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <div className="px-3 py-2">
+                      <p className="text-sm font-medium truncate text-foreground">
+                        {user?.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {user?.email}
+                      </p>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/profile-settings">
+                        <a className="flex items-center gap-2 w-full cursor-pointer">
+                          <Settings size={14} />
+                          Profile Settings
+                        </a>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/">
+                        <a className="flex items-center gap-2 w-full cursor-pointer">
+                          <Home size={14} />
+                          Go to Homepage
+                        </a>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/services">
+                        <a className="flex items-center gap-2 w-full cursor-pointer">
+                          <Search size={14} />
+                          Find Services
+                        </a>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link
+                        href={
+                          user?.role === "admin"
+                            ? "/admin"
+                            : (user as any)?.userRole === "provider"
+                              ? "/provider-dashboard"
+                              : "/customer-dashboard"
+                        }
+                      >
+                        <a className="flex items-center gap-2 w-full cursor-pointer">
+                          <Briefcase size={14} />
+                          My Dashboard
+                        </a>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={handleLogout}
+                      className="cursor-pointer text-destructive focus:text-destructive"
+                    >
+                      <LogOut size={14} className="mr-2" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             )}
           </div>
@@ -124,20 +241,6 @@ export default function JobListing() {
               Find opportunities and start earning today
             </p>
           </div>
-          {isAuthenticated && (
-            <Link
-              href={
-                (user as any)?.userRole === "provider"
-                  ? "/provider-dashboard"
-                  : "/customer-dashboard"
-              }
-            >
-              <Button size="lg" className="flex items-center gap-2 shadow-sm">
-                <Briefcase size={18} />
-                My Dashboard
-              </Button>
-            </Link>
-          )}
         </div>
 
         {/* Filters */}

@@ -1,3 +1,4 @@
+// client/src/pages/JobDetail.tsx
 import { useParams, useLocation, Link } from "wouter";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import ThemeToggle from "@/components/ThemeToggle";
+import NotificationBell from "@/components/NotificationBell";
 
 export default function JobDetail() {
   const { id } = useParams();
@@ -232,56 +234,62 @@ export default function JobDetail() {
                 </a>
               </div>
             ) : (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="flex items-center gap-2 rounded-full pl-1 pr-2 py-1 hover:bg-accent transition-colors border border-transparent hover:border-border">
-                    <Avatar className="w-8 h-8">
-                      <AvatarFallback className="text-xs bg-primary text-primary-foreground">
-                        {userInitials}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="hidden sm:block text-sm font-medium max-w-[120px] truncate text-foreground">
-                      {user?.name || "Account"}
-                    </span>
-                    <ChevronDown size={14} className="text-muted-foreground" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <div className="px-3 py-2">
-                    <p className="text-sm font-medium truncate text-foreground">
-                      {user?.name}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {user?.email}
-                    </p>
-                  </div>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link
-                      href={
-                        user?.role === "admin"
-                          ? "/admin"
-                          : (user as any)?.userRole === "provider"
-                            ? "/provider-dashboard"
-                            : "/customer-dashboard"
-                      }
+              <div className="flex items-center gap-3">
+                <NotificationBell />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button className="flex items-center gap-2 rounded-full pl-1 pr-2 py-1 hover:bg-accent transition-colors border border-transparent hover:border-border">
+                      <Avatar className="w-8 h-8">
+                        <AvatarFallback className="text-xs bg-primary text-primary-foreground">
+                          {userInitials}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="hidden sm:block text-sm font-medium max-w-[120px] truncate text-foreground">
+                        {user?.name || "Account"}
+                      </span>
+                      <ChevronDown
+                        size={14}
+                        className="text-muted-foreground"
+                      />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <div className="px-3 py-2">
+                      <p className="text-sm font-medium truncate text-foreground">
+                        {user?.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {user?.email}
+                      </p>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link
+                        href={
+                          user?.role === "admin"
+                            ? "/admin"
+                            : (user as any)?.userRole === "provider"
+                              ? "/provider-dashboard"
+                              : "/customer-dashboard"
+                        }
+                      >
+                        <a className="flex items-center gap-2 w-full cursor-pointer">
+                          <Briefcase size={14} />
+                          My Dashboard
+                        </a>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={handleLogout}
+                      className="cursor-pointer text-destructive focus:text-destructive"
                     >
-                      <a className="flex items-center gap-2 w-full cursor-pointer">
-                        <Briefcase size={14} />
-                        My Dashboard
-                      </a>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onClick={handleLogout}
-                    className="cursor-pointer text-destructive focus:text-destructive"
-                  >
-                    <LogOut size={14} className="mr-2" />
-                    Sign Out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                      <LogOut size={14} className="mr-2" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             )}
           </div>
         </div>
